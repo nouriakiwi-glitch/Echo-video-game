@@ -252,8 +252,8 @@ header{background:rgba(30,46,72,.5);backdrop-filter:blur(14px);-webkit-backdrop-
 // ─── Les personnages ───────────────────────────────────────────
 const C = {
   alex:{n:'AlexLS46',c:'#e4572e',img:'alex'}, jo:{n:'JoTGV45',c:'#f0a202',img:'jo'}, kylie:{n:'KylieLS58',c:'#e84a8a',img:'kylie'},
-  gigi:{n:'Gigi395',c:'#9b5de5'}, luk:{n:'LUK',c:'#00a6a6',img:'luk'}, mae:{n:'Maé_06',c:'#2a9d5c',img:'mae'},
-  clarisse:{n:'Clarisse',c:'#4f7cac',img:'clarisse'}, yom:{n:'YOM',c:'#6b6b73'}, echo:{n:'Echo',c:'#6c70e0'}
+  gigi:{n:'Gigi395',c:'#9b5de5',img:'gigi'}, luk:{n:'LUK',c:'#00a6a6',img:'luk'}, mae:{n:'Maé_06',c:'#2a9d5c',img:'mae'},
+  clarisse:{n:'Clarisse',c:'#4f7cac',img:'clarisse'}, yom:{n:'YOM',c:'#6b6b73',img:'yom'}, echo:{n:'Echo',c:'#6c70e0'}
 };
 const members = ['alex','jo','kylie','gigi','luk','mae','clarisse','yom'];
 const PHOTO = 'images/poignee-de-main.jpg';
@@ -446,7 +446,7 @@ function mood(v){
   document.querySelector('.phone').style.setProperty('--glow', v);
 }
 
-function setTitle(t){document.getElementById('title').innerHTML=icons(esc(t))}
+function setTitle(t){document.getElementById('title').textContent=t} // vrais emojis dans le nom du groupe
 function setMembers(extra){document.getElementById('members').textContent=[...members.map(k=>C[k].n), ...(extra||[]), 'you'].join(', ')}
 
 function memeEl(mm){
