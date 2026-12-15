@@ -6,7 +6,14 @@ We are currently at the research phase of the project. During this phase, we wil
 
 ## Echo (student project)
 Echo is a choice-driven narrative game about cyberbullying, for ages 12–16, by Lorie Crettex and Nouria Da Ros.
+### Demo: the class group chat
+The player is a student in class 3B and reads the class group chat on their phone. Echo, a hologram student, has just arrived. Swipe down to make the next messages appear, scroll up to reread the past. React, reply, make a meme: your choices lead to one of three endings when Echo is added to the group.
+
+- Play in English: <https://nouriakiwi-glitch.github.io/Echo-video-game/demo/en.html>
+- Jouer en français : <https://nouriakiwi-glitch.github.io/Echo-video-game/demo/>
+- Made for phones; on a computer it shows inside a phone frame.
+- Source: [demo](demo/)
+
+### Earlier prototype
 - Pitch: [process/2026-11-17](process/2026-11-17/readme.md)
-- Play online: <https://https://nouriakiwi-glitch.github.io/Echo-video-game/demo/en.html/> (the computer shows a QR code, the phone scans it and becomes the remote)
-- Play locally: run `npm start` in this folder, then open the address it prints (`npm run tunnel` also makes the phone work from any network)
-- Playable prototype: [code](code/)
+- Two-device prototype (computer + phone as a remote): [code](code/), run `npm start` in this folder to play it locally.
