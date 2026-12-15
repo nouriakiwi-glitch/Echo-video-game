@@ -222,6 +222,7 @@ header{background:rgba(30,46,72,.5);backdrop-filter:blur(14px);-webkit-backdrop-
 .ic{stroke-linecap:square;stroke-linejoin:miter;stroke-width:1.6}
 .emo .ic,.badge .ic{color:#e9e6ff;filter:drop-shadow(0 0 3px rgba(185,178,240,.9))}
 .emo:active .ic{filter:drop-shadow(0 0 6px #b9b2f0)}
+.media img:not([src*="poignee"]){filter:none;mix-blend-mode:normal}
 </style>
 </head>
 <body>
@@ -300,8 +301,8 @@ const script = [
   // Acte 1 : la nouvelle dans la classe
   time('8h20'),
   m('alex','non mais il parle depuis 1469 h le Kovasko'),
-  m('jo','je m\'ennuie',{meme:{ph:'sleep'}}),
-  m('kylie','on l\'a perdu le Kov\'',{meme:{ph:'lost',top:'on l\'a perdu'}}),
+  m('jo','je m\'ennuie',{meme:{img:'images/meme-ennui.jpg'}}),
+  m('kylie','on l\'a perdu le Kov\'',{meme:{img:'images/meme-perdu.jpg',top:'on l\'a perdu'}}),
   m('clarisse','on avait pas robotique aujourd\'hui ?'),
   m('gigi','nan askip c\'est le tek dayyy'),
   m('alex','il se croit tout permis Kovasko'),

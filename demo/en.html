@@ -222,6 +222,7 @@ header{background:rgba(30,46,72,.5);backdrop-filter:blur(14px);-webkit-backdrop-
 .ic{stroke-linecap:square;stroke-linejoin:miter;stroke-width:1.6}
 .emo .ic,.badge .ic{color:#e9e6ff;filter:drop-shadow(0 0 3px rgba(185,178,240,.9))}
 .emo:active .ic{filter:drop-shadow(0 0 6px #b9b2f0)}
+.media img:not([src*="poignee"]){filter:none;mix-blend-mode:normal}
 </style>
 </head>
 <body>
@@ -300,8 +301,8 @@ const script = [
   // Acte 1 : la nouvelle dans la classe
   time('8:20'),
   m('alex','bro Kovasko has been talking for 1469 hours'),
-  m('jo','so bored',{meme:{ph:'sleep'}}),
-  m('kylie','we lost Kov',{meme:{ph:'lost',top:'we lost him'}}),
+  m('jo','so bored',{meme:{img:'images/meme-ennui.jpg'}}),
+  m('kylie','we lost Kov',{meme:{img:'images/meme-perdu.jpg',top:'we lost him'}}),
   m('clarisse','didn’t we have robotics today?'),
   m('gigi','nah apparently it’s tech dayyy'),
   m('alex','Kovasko thinks he can do whatever he wants'),
