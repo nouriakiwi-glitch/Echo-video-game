@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Echo",
+  "description": "Echo, un élève holographique, rejoint ta classe. Dans le groupe de la 3B, tes réponses et tes réactions changent la suite de l’histoire.",
+  "icon": "./icon.png",
+  "previewImage": "./preview.webp",
+  "language": "fr"
+}
