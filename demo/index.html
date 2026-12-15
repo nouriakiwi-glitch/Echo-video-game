@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Echo · démo</title>
+<style>
+@font-face{font-family:"Chakra Petch";src:url(fonts/chakra-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Chakra Petch";src:url(fonts/chakra-600.woff2) format("woff2");font-weight:600 800;font-display:swap}
+@font-face{font-family:"Orbitron";src:url(fonts/orbitron.woff2) format("woff2");font-weight:400 900;font-display:swap}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Chakra Petch",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#fff;color:#111;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+
+/* Le téléphone : plein écran sur mobile, cadre de téléphone sur ordinateur */
+.phone{position:relative;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:#fff}
+@media (min-width:600px){
+  body{background:#e9e9ee;display:grid;place-items:center}
+  .phone{width:390px;height:min(844px,calc(100dvh - 40px));border-radius:46px;border:10px solid #111;box-shadow:0 24px 70px rgba(0,0,0,.25)}
+}
+
+/* En-tête du groupe */
+header{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid #eee;background:#fff;z-index:2}
+.back{font-size:26px;color:#5b5bd6;line-height:1;margin-right:2px}
+.gav{width:36px;height:36px;border-radius:50%;background:#111;color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.hinfo{min-width:0}
+.htitle{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hsub{font-size:12px;color:#8a8a90;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Fil de discussion */
+#feed{flex:1;overflow-y:auto;padding:8px 12px 24px;overscroll-behavior:contain}
+.row{display:flex;gap:8px;align-items:flex-start;margin-top:3px}
+.row.first{margin-top:12px}
+.row.me{justify-content:flex-end}
+.av{width:28px;height:28px;border-radius:50%;flex:none;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;margin-top:18px}
+.row:not(.first) .av{visibility:hidden;margin-top:0}
+.col{display:flex;flex-direction:column;align-items:flex-start;gap:3px;max-width:78%;position:relative}
+.me .col{align-items:flex-end}
+.who{font-size:12px;font-weight:600;margin:0 0 1px 12px}
+.bubble{background:#f0f0f3;border-radius:18px;padding:8px 12px;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.me .bubble{background:#111;color:#fff}
+.echo .bubble{background:#e7e8ff}
+.echo .av{background:linear-gradient(135deg,#a9adff,#6c70e0);box-shadow:0 0 10px rgba(108,112,224,.6)}
+.mention{font-weight:600;color:#5b5bd6}
+.me .mention{color:#c8c9ff}
+.media{width:240px;border-radius:14px;overflow:hidden;border:1px solid #e6e6ea;background:#fff;position:relative}
+.media img{display:block;width:100%}
+.ph{aspect-ratio:4/3;display:grid;place-items:center;font-size:64px;background:#f3f1ec}
+.cap{position:absolute;left:8px;right:8px;text-align:center;font-family:Impact,"Arial Black","Helvetica Neue",sans-serif;font-weight:900;color:#fff;font-size:17px;line-height:1.1;text-transform:uppercase;-webkit-text-stroke:1px #000;text-shadow:0 0 3px #000,0 0 3px #000}
+.cap.top{top:8px}.cap.bot{bottom:8px}
+.deleted{font-style:italic;color:#999;background:#fff !important;border:1px dashed #ddd}
+.badge{position:absolute;bottom:-12px;right:-6px;background:#fff;border:1px solid #e6e6ea;border-radius:12px;font-size:13px;padding:1px 6px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.row.reacted{margin-bottom:12px}
+.time{text-align:center;font-size:12px;color:#9a9aa0;margin:22px 0 4px;font-weight:600}
+.snd{text-align:center;font-size:12.5px;color:#9a9aa0;font-style:italic;margin:10px 24px;line-height:1.35}
+.sys{text-align:center;font-size:12.5px;color:#666;margin:12px 16px;background:#f5f5f7;border-radius:12px;padding:7px 10px}
+.seen{text-align:right;font-size:11px;color:#9a9aa0;margin:6px 4px 0}
+.typing .bubble{display:flex;gap:4px;padding:12px 14px}
+.typing .bubble i{width:7px;height:7px;border-radius:50%;background:#8b8fe8;animation:dot 1s infinite}
+.typing .bubble i:nth-child(2){animation-delay:.15s}.typing .bubble i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+.typing-label{font-size:12px;color:#8b8fe8;margin-left:12px}
+.pop{animation:pop .28s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}}
+
+/* Bas de l'écran : flèche « suite » ou choix */
+#bottom{border-top:1px solid #eee;padding:10px 12px calc(12px + env(safe-area-inset-bottom));background:#fff;max-height:62%;overflow-y:auto}
+.next{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:0;background:none;color:#8a8a90;font-size:13px;padding:4px;cursor:pointer}
+.next .arrow{width:36px;height:36px;border-radius:50%;background:#111;color:#fff;display:grid;place-items:center;font-size:17px;animation:bob 1.8s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(3px)}}
+.label{font-size:12px;color:#8a8a90;margin-bottom:8px;text-align:center;font-weight:600;letter-spacing:.02em}
+.quote{font-size:13px;color:#555;background:#f5f5f7;border-radius:10px;padding:6px 10px;margin-bottom:10px;border-left:3px solid #c9c9d1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opt{display:block;width:100%;text-align:left;border:1px solid #e1e1e7;background:#fff;border-radius:16px;padding:11px 14px;font-size:15px;margin-top:7px;cursor:pointer;line-height:1.3}
+.opt:active,.emo:active,.thumb:active{background:#f0f0f3;transform:scale(.98)}
+.opt.quiet{color:#8a8a90;text-align:center;border-style:dashed}
+.emojis{display:flex;gap:10px;justify-content:center}
+.emo{font-size:26px;width:56px;height:56px;border-radius:50%;border:1px solid #e1e1e7;background:#fff;cursor:pointer}
+
+/* Petits messages flottants */
+.toast{position:absolute;top:84px;left:50%;transform:translateX(-50%);background:#111;color:#fff;font-size:13px;padding:9px 15px;border-radius:20px;transition:opacity .6s;z-index:5;white-space:nowrap;pointer-events:none}
+
+/* Écran de départ et écran de fin */
+.screen{position:absolute;inset:0;background:#fff;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center}
+.screen h1{font-size:54px;letter-spacing:.18em;font-weight:800;margin-left:.18em}
+.screen .sub{color:#8a8a90;font-size:14px;margin:6px 0 36px}
+.screen input{width:100%;max-width:280px;border:1px solid #d9d9df;border-radius:14px;padding:13px 14px;font-size:16px;text-align:center;outline:none}
+.screen input:focus{border-color:#111}
+.btn{margin-top:12px;width:100%;max-width:280px;border:0;background:#111;color:#fff;border-radius:14px;padding:13px;font-size:16px;font-weight:600;cursor:pointer}
+.btn.ghost{background:#fff;color:#111;border:1px solid #d9d9df}
+.end-tag{font-size:12px;font-weight:700;letter-spacing:.2em;color:#8b8fe8}
+.end-title{font-size:30px;font-weight:800;margin:8px 0 10px}
+.end-text{color:#555;font-size:15px;line-height:1.45;max-width:290px}
+.scores{display:flex;gap:8px;margin:26px 0 18px}
+.scores div{background:#f5f5f7;border-radius:12px;padding:8px 12px;font-size:12px;color:#666}
+.scores b{display:block;font-size:20px;color:#111}
+.hidden{display:none !important}
+.preview{margin:0 auto 8px;width:220px}
+.memein{display:block;width:100%;border:1px solid #d9d9df;border-radius:4px;padding:10px 12px;font-size:16px;margin-top:6px;outline:none;background:#fff}
+.memein:focus{border-color:#111}
+#bottom .btn{max-width:none;margin-top:8px}
+.btn:disabled{opacity:.35;cursor:default}
+/* Icônes dessinées (à la place des emojis) */
+.ic{width:1.3em;height:1.3em;display:inline-block;vertical-align:-.3em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.ic .f{fill:currentColor;stroke:none}
+.emo .ic{width:30px;height:30px;vertical-align:middle}
+.badge .ic{width:16px;height:16px;vertical-align:-3px}
+.ph .ic{width:76px;height:76px;stroke-width:1.2}
+.thumb .ic{width:36px;height:36px;stroke-width:1.4}
+.cap .ic{stroke-width:2.6}
+.emo{color:#111}
+/* Bulles plus carrées, avec un coin coupé */
+.bubble{border-radius:3px;padding:8px 13px;clip-path:polygon(9px 0,100% 0,100% 100%,0 100%,0 9px)}
+.me .bubble{clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,0 100%)}
+.bubble.deleted{clip-path:none}
+.media{border-radius:3px}
+.opt{border-radius:4px}
+.emo{border-radius:6px}
+.sys{border-radius:3px}
+.quote{border-radius:3px}
+.btn,.screen input{border-radius:4px}
+.badge{border-radius:3px}
+.av,.gav{border-radius:6px}
+.screen h1,.end-title,.end-tag,.gav,.time,.htitle{font-family:"Orbitron","Chakra Petch",sans-serif}
+.htitle{font-size:14px;letter-spacing:.04em}
+.time{font-size:11px;letter-spacing:.12em}
+.end-title{font-size:24px;letter-spacing:.03em}
+</style>
+</head>
+<body>
+<div class="phone">
+  <header>
+    <span class="back">‹</span>
+    <div class="gav">3B</div>
+    <div class="hinfo">
+      <div class="htitle" id="title">3B 🔥</div>
+      <div class="hsub" id="members"></div>
+    </div>
+  </header>
+  <div id="feed"></div>
+  <div id="bottom"></div>
+
+  <div class="screen" id="start">
+    <h1>ECHO</h1>
+    <p class="sub">Tu es un·e élève de la 3B.</p>
+    <input id="pseudo" placeholder="Choisis ton pseudo" maxlength="16" autocomplete="off">
+    <button class="btn" id="go">Entrer dans le groupe</button>
+  </div>
+  <div class="screen hidden" id="end"></div>
+</div>
+
+<script>
+// ─── Les personnages ───────────────────────────────────────────
+const C = {
+  alex:{n:'AlexLS46',c:'#e4572e'}, jo:{n:'JoTGV45',c:'#f0a202'}, kylie:{n:'KylieLS58',c:'#e84a8a'},
+  gigi:{n:'Gigi395',c:'#9b5de5'}, luk:{n:'LUK',c:'#00a6a6'}, mae:{n:'Maé_06',c:'#2a9d5c'},
+  clarisse:{n:'Clarisse',c:'#4f7cac'}, yom:{n:'YOM',c:'#6b6b73'}, echo:{n:'Echo',c:'#6c70e0'}
+};
+const members = ['alex','jo','kylie','gigi','luk','mae','clarisse','yom'];
+const PHOTO = 'images/poignee-de-main.jpg';
+const PH = {sleep:'😴', lost:'🪦', classe:'🧑‍🤝‍🧑', cantine:'🍽️'};
+// ─── Les icônes dessinées (remplacent les emojis) ──────────────
+const FACE = '<circle cx="12" cy="12" r="9"/>';
+const ICONS = {
+  '😂': FACE+'<path d="M7.3 10.2q1.6-2 3.2 0M13.5 10.2q1.6-2 3.2 0"/><path d="M7.8 13.5h8.4q0 4.5-4.2 4.5t-4.2-4.5z"/><path d="M4.2 9.5q-1.2 2 .2 3.4M19.8 9.5q1.2 2-.2 3.4"/>',
+  '😐': FACE+'<circle class="f" cx="9" cy="10" r="1.2"/><circle class="f" cx="15" cy="10" r="1.2"/><path d="M8.5 15.5h7"/>',
+  '😬': FACE+'<circle class="f" cx="9" cy="9.5" r="1.2"/><circle class="f" cx="15" cy="9.5" r="1.2"/><rect x="7.3" y="13.2" width="9.4" height="4" rx=".8"/><path d="M7.3 15.2h9.4M10.4 13.2v4M13.6 13.2v4"/>',
+  '🤔': '<circle cx="11" cy="12.5" r="8.5"/><circle class="f" cx="8" cy="11" r="1.2"/><circle class="f" cx="13.6" cy="11" r="1.2"/><path d="M12 7.8l3-1M8 15.8h5"/><path d="M18.6 2.6q0-1.8 2-1.8t2 1.8-2 2.2v1.4"/><circle class="f" cx="20.6" cy="8.4" r=".9"/>',
+  '💀': '<path d="M4.8 11.5a7.2 7.2 0 0 1 14.4 0v3l-2 1.2V19H6.8v-3.3l-2-1.2z"/><circle class="f" cx="9" cy="11.8" r="1.7"/><circle class="f" cx="15" cy="11.8" r="1.7"/><path d="M10 19v-2.3M12 19v-2.3M14 19v-2.3"/>',
+  '😎': FACE+'<path d="M5.5 9.5h13"/><path class="f" d="M6.3 9.5h4.9v1.6a2.3 2.3 0 0 1-2.3 2.3h-.3a2.3 2.3 0 0 1-2.3-2.3zM12.8 9.5h4.9v1.6a2.3 2.3 0 0 1-2.3 2.3h-.3a2.3 2.3 0 0 1-2.3-2.3z"/><path d="M8.8 15.6q3.2 2.4 6.4 0"/>',
+  '😭': FACE+'<path d="M7.3 9.8h3.2M13.5 9.8h3.2"/><path d="M7.4 11.3q-.6 2.6.2 5.2M16.6 11.3q.6 2.6-.2 5.2"/><path d="M10 16.2q2-1.8 4 0"/>',
+  '😴': FACE+'<path d="M7.3 10.2q1.6 1.6 3.2 0M13.5 10.2q1.6 1.6 3.2 0"/><circle cx="12" cy="15.5" r="1.3"/><path d="M17 2.5h3l-3 3h3"/>',
+  '👀': '<ellipse cx="8" cy="12" rx="3.6" ry="5.2"/><ellipse cx="16" cy="12" rx="3.6" ry="5.2"/><circle class="f" cx="9.6" cy="13.2" r="1.6"/><circle class="f" cx="17.6" cy="13.2" r="1.6"/>',
+  '👉': '<rect x="2.5" y="8.5" width="8" height="8.5" rx="2"/><path d="M10.5 10h9.5a1.6 1.6 0 0 1 0 3.2h-9.5"/>',
+  '👈': '<rect x="13.5" y="8.5" width="8" height="8.5" rx="2"/><path d="M13.5 10H4a1.6 1.6 0 0 0 0 3.2h9.5"/>',
+  '👋': '<path d="M7 12.5V6.6a1.3 1.3 0 0 1 2.6 0V11M9.6 10.6V4.8a1.3 1.3 0 0 1 2.6 0v5.8M12.2 10.6V5.8a1.3 1.3 0 0 1 2.6 0V12M14.8 12V8.4a1.3 1.3 0 0 1 2.6 0V14c0 3.6-2.6 6.5-6 6.5-2.6 0-4-1.4-5.4-3.4L4 14.3a1.3 1.3 0 0 1 2-1.6l1 1.2"/><path d="M18.6 3.6q1.8 1 2.3 3M17.7 1.8q3 1.2 4.4 4.4"/>',
+  '🔥': '<path d="M12 21c-3.8 0-6.4-2.7-6.4-6 0-3 2-4.6 3-7 1 1.4 1.5 2.5 1.5 4 1-1.5 2.4-3.6 2-7.6 3 2 6.3 5.6 6.3 10.6 0 3.3-2.6 6-6.4 6z"/>',
+  '🤖': '<rect x="4.5" y="8" width="15" height="11" rx="2"/><path d="M12 8V5"/><circle cx="12" cy="4" r="1"/><circle class="f" cx="9.3" cy="12.5" r="1.3"/><circle class="f" cx="14.7" cy="12.5" r="1.3"/><path d="M9.5 16h5M4.5 12.5h-2M19.5 12.5h2"/>',
+  '🖼': '<rect x="3.2" y="5" width="17.6" height="14" rx="1"/><path d="M3.2 16.5l5-5 4 4 3-3 5.6 5.6"/><circle cx="16" cy="9" r="1.5"/>',
+  '🚫': '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>',
+  '🪦': '<path d="M7 20V9.5a5 5 0 0 1 10 0V20zM3.5 20h17M12 9v5.5M9.8 11.2h4.4"/>',
+  '🧑‍🤝‍🧑': '<circle cx="8" cy="7" r="2.6"/><circle cx="16" cy="7" r="2.6"/><path d="M3.5 19.5v-3a4.5 4.5 0 0 1 9 0v3M11.5 19.5v-3a4.5 4.5 0 0 1 9 0v3"/>',
+  '🍽': '<circle cx="12" cy="12" r="6.8"/><circle cx="12" cy="12" r="3.8"/><path d="M2.5 5v5.5M1.5 5v3.5q0 2 1 2t1-2V5M2.5 10.5V19M21.5 19V5q-2 2-2 7h2"/>'
+};
+const ico = e => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[e]}</svg>`;
+const EMOJI_RE = new RegExp(Object.keys(ICONS).sort((a,b)=>b.length-a.length).join('|'),'gu');
+// Remplace les emojis d'un texte déjà échappé par les icônes dessinées
+const icons = html => html.replace(/️/g,'').replace(EMOJI_RE, ico);
+
+
+// ─── Petites fonctions pour écrire le script ────────────────────
+const m = (who, text, x={}) => ({t:'msg', who, text, ...x});
+const time = text => ({t:'time', text});
+const snd = text => ({t:'snd', text});
+const sys = (text, fn) => ({t:'sys', text, fn});
+const react = (target, prompt, opts, auto) => ({t:'react', target, prompt, opts, auto});
+const choice = (prompt, opts, auto) => ({t:'choice', prompt, opts, auto});
+
+// ─── Le script ──────────────────────────────────────────────────
+const script = [
+  // Acte 1 : la nouvelle dans la classe
+  time('8h20'),
+  m('alex','non mais il parle depuis 1469 h le Kovasko'),
+  m('jo','je m\'ennuie',{meme:{ph:'sleep'}}),
+  m('kylie','on l\'a perdu le Kov\'',{meme:{ph:'lost',top:'on l\'a perdu'}}),
+  m('clarisse','on avait pas robotique aujourd\'hui ?'),
+  m('gigi','nan askip c\'est le tek dayyy'),
+  m('alex','il se croit tout permis Kovasko'),
+  m('jo','6/7'),
+  m('gigi','ATTENDEZ il a dit « soutien scolaire et émotionnel »'),
+  m('gigi','pour la nouvelle là'),
+  m('yom','la nouvelle ?'),
+  m('gigi','Elle a presque pas bougé depuis 10 min peut être elle a peur'),
+  m('kylie','noooope merciii'),
+  m('clarisse','euh moi j\'ai pas trop envie d\'aller lui parler'),
+  m('jo','trop chelou'),
+  m('alex','HEY @Yom je suis sûr la nouvelle va devenir déléguée, ta place est en voie de disparition 💀',{id:'a1'}),
+  m('yom','mdrrr ça va abuse pas'),
+  react('a1','Réagis au message de AlexLS46',[
+    {e:'😂', M:1, then:[m('alex','ah t’as de l\'humour toi')]},
+    {e:'😐'}, {e:'👉👈'}, {none:true, P:1}
+  ],'none'),
+  m('yom','elle est comment ?'),
+  m('gigi','bizarre. genre trop parfaite je dirais'),
+
+  // Acte 2 : une poignée de main maladroite
+  time('9h05'),
+  m('gigi','ATTENDEZ'),
+  m('gigi','elle vient de serrer la main à Luk'),
+
+  {t:'start'}, // ← la démo commence ici : tout ce qui est au-dessus est déjà dans le fil
+
+  m('gigi','genre 12 secondes'),
+  m('luk','elle m\'a dit “Bonjour Lucas”'),
+  m('luk','PERSONNE M\'APPELLE LUCAS! déjà comment elle SAIT c’est mon nom???'),
+  m('kylie','mais c\'est siiii drôle'),
+  m('jo','oolala'),
+  m('clarisse','elle est bizarre',{id:'c2'}),
+  m('kylie','elle est restée plantée au calme JPPP'),
+  m('jo','poseyyy 😎'),
+  m('alex','elle sort d\'où, elle a pas appris comment on salue ?'),
+  m('gigi','mdr c\'est gênaaant vous avez vuuu'),
+  m('clarisse','genre ils l\'ont mise là pour nous surveiller ou quoi'),
+  m('luk','et sa main c\'était chelou.'),
+  m('kylie','en vrai on s\'en fout, elle va pas rester longtemps. c\'est une période test non ?'),
+  m('yom','euhh je sais pas trop quoi en penser'),
+  m('gigi','elle a rien dit depuis. elle regarde sa table en mode gros bug'),
+  react('c2','Réagis au message de Clarisse',[
+    {e:'💀', M:1}, {e:'😐'}, {none:true, P:1}
+  ],'none'),
+  choice('Réponds à LUK',[
+    {l:'elle voulait juste être polie, elle est nouvelle', S:1, then:[
+      m('mae','grave. vous auriez fait quoi vous le premier jour'),
+      m('luk','ouais bon. c\'était juste bizarre')]},
+    {l:'t\'as eu peur ou quoi @LUK 😂', M:1, then:[
+      m('luk','jte jure t\'aurais vu sa tête'), m('alex','fallait la prendre en photo'), m('luk','👀')]},
+    {l:'elle sait quoi de nous ?? elle est de la police ou quoi', M:1, then:[
+      m('jo','FBI OPEN UP'), m('gigi','askip elle sait tout sur nous'), m('clarisse','c\'est flippant en vrai')]}
+  ],0),
+
+  // Acte 3 : la photo
+  time('10h40'),
+  m('luk','',{img:PHOTO, id:'photo'}),
+
+  m('kylie','OH t\'es ouf toi t\'as pris une photo'),
+  m('jo','attends Kov\' a rien vu le boss'),
+  m('alex','hahahahahaha'),
+  m('jo','c\'est trop teuff'),
+  m('gigi','attendez zoomez sur sa main'),
+  m('gigi','elle a fait un truc bizarre là non ?'),
+  m('alex','bah voilà le cours de robotique mdrrrrr'),
+  m('mae','ça se fait pas, supprime @LUK'),
+  m('mae','je suis sûre Echo elle est plus intelligente que toi'),
+  m('alex','c\'est bon calmez-vous, ça va .. elle va pas appeler la police non plus'),
+  m('clarisse','vous rigolez mais c\'est ces trucs-là qui prennent nos emplois. mes parents ont plus de sous à cause de ça'),
+  sys('Clarisse a renommé le groupe : 3B 🔥 + voleuse d’emploi 🤖', () => setTitle('3B 🔥 + voleuse d’emploi 🤖')),
+  m('gigi','elle s\'est assise toute seule au fond maintenant'),
+  choice('Réagis à la photo',[
+    {l:'supprime la photo @LUK', S:2, then:[
+      m('mae','MERCI'), m('yom','ouais supprime en vrai'),
+      sys('LUK a supprimé un message.', deletePhoto),
+      m('luk','c bon relax'), m('alex','trop tard je l\'ai enregistrée 💀')]},
+    {l:'😂😂😂 la main', M:1, then:[m('kylie','JE PEUX PAS'), m('alex','quelqu\'un doit en faire un meme')]},
+    {l:'Ne rien écrire', P:1, silent:true, then:[m('gigi','@{p} t\'es là ? tu dis rien'), m('alex','il a peur de Kov\' mdr')]}
+  ]),
+
+  // Acte 4 : le meme
+  time('12h15 · pause de midi'),
+  m('kylie','',{id:'kmeme', meme:{img:PHOTO, top:'Quand tu télécharges une amie de soutien', bot:'Version d\'essai gratuite'}}),
+  m('alex','MDRRRRR'),
+  m('jo','c\'est ouf 💀💀'),
+  m('gigi','elle mange toute seule à la cantine'),
+  m('gigi','enfin elle mange pas mdr elle est juste assise devant un plateau vide'),
+  react('kmeme','Réagis au meme de KylieLS58',[
+    {e:'😂', M:1}, {e:'💀', M:1}, {e:'😐'},
+    {none:true, P:1, then:[m('alex','@{p} t\'as vu ou pas ?')]}
+  ]),
+  m('alex','@{p} à toi, fais-en un meilleur'),
+  m('jo','ouais vas-y'),
+  choice('À toi',[
+    {l:'Créer un meme 🖼️', meme:true},
+    {l:'euh pas sûr que ce soit une bonne idée', S:1, then:[
+      m('alex','t\'es pas drôle'), m('mae','laisse-le'), m('yom','en vrai il a raison')]}
+  ]),
+  m('jo','mais tkt, ils vont remettre sa mémoire à zéro, elle se rappellera même pas, jte jure'),
+  m('kylie','donc on peut dire ce qu\'on veut 😭'),
+  m('yom','attendez'),
+  m('yom','Kov\' vient de me demander d\'ajouter Echo au groupe de classe'),
+  m('alex','NON'),
+  m('kylie','supprimez tout vite'),
+  m('jo','trop tard y a 87 messages 💀'),
+  m('yom','il me regarde là, je peux pas dire non'),
+  {t:'ending'}
+];
+
+const MEME_REACTIONS = {
+  mock:   [m('alex','MDRRRRR 💀💀'), m('kylie','JE PEUX PLUS 😂😂😂')],
+  welcome:[m('mae','👋')]
+};
+
+// Les trois fins
+const ENDINGS = {
+  A:{title:'Le silence', text:'Tu as participé à la moquerie. Echo a tout lu, la photo et le meme compris.'},
+  B:{title:'La question sans réponse', text:'Tu as regardé sans rien faire. Echo a posé une question, et personne n\'a vraiment répondu.'},
+  C:{title:'Le lien avec Echo', text:'Tu as soutenu Echo. Un seul message peut changer l\'ambiance d\'un groupe.'}
+};
+
+// ─── Le moteur ──────────────────────────────────────────────────
+const feed = document.getElementById('feed');
+const bottom = document.getElementById('bottom');
+let queue = [], blocked = false, live = false, pseudo = 'toi', ending = null;
+let score = {M:0, P:0, S:0}, mockMeme = false, lastWho = null;
+const refs = {};
+
+function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function fmt(s){return icons(esc(s.replaceAll('{p}', pseudo))).replace(/@[^\s,?!.…]+/g, x=>`<span class="mention">${x}</span>`)}
+function el(tag, cls, html){const e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e}
+function add(node){ if(live) node.classList.add('pop'); feed.appendChild(node); }
+function atBottom(){return feed.scrollHeight - feed.scrollTop - feed.clientHeight < 10}
+function toBottom(smooth){feed.scrollTo({top:feed.scrollHeight, behavior:smooth?'smooth':'auto'})}
+function count(o){ if(live) for(const k of ['M','P','S']) if(o[k]) score[k]+=o[k]; }
+
+function setTitle(t){document.getElementById('title').innerHTML=icons(esc(t))}
+function setMembers(extra){document.getElementById('members').textContent=[...members.map(k=>C[k].n), ...(extra||[]), 'toi'].join(', ')}
+
+function memeEl(mm){
+  const d = el('div','media');
+  if(mm.img){ const i=el('img'); i.src=mm.img; i.alt=''; i.onload=()=>{ if(live) toBottom(true) }; d.appendChild(i); }
+  else d.appendChild(el('div','ph', icons(PH[mm.ph])));
+  if(mm.top) d.appendChild(el('div','cap top', icons(esc(mm.top))));
+  if(mm.bot) d.appendChild(el('div','cap bot', icons(esc(mm.bot))));
+  return d;
+}
+
+function renderMsg(s){
+  const me = s.who==='me';
+  const row = el('div','row'+(me?' me':'')+(s.who==='echo'?' echo':''));
+  if(s.who!==lastWho) row.classList.add('first');
+  if(!me){
+    const av = el('div','av', C[s.who].n[0].toUpperCase());
+    av.style.background = C[s.who].c;
+    row.appendChild(av);
+  }
+  const col = el('div','col');
+  if(!me && s.who!==lastWho){ const w=el('div','who',esc(C[s.who].n)); w.style.color=C[s.who].c; col.appendChild(w); }
+  if(s.img){ const d=el('div','media'); const i=el('img'); i.src=s.img; i.alt='Photo'; i.onload=()=>{ if(live) toBottom(true) }; d.appendChild(i); col.appendChild(d); }
+  if(s.meme) col.appendChild(memeEl(s.meme));
+  if(s.text) col.appendChild(el('div','bubble', fmt(s.text)));
+  row.appendChild(col);
+  if(s.id) refs[s.id] = col;
+  lastWho = s.who;
+  add(row);
+  blip(me);
+}
+
+function deletePhoto(){
+  const col = refs.photo; if(!col) return;
+  col.querySelectorAll('.media').forEach(n=>n.remove());
+  col.appendChild(el('div','bubble deleted',icons('🚫')+' Message supprimé'));
+}
+
+function run(s){
+  switch(s.t){
+    case 'msg': renderMsg(s); break;
+    case 'time': add(el('div','time', esc(s.text))); lastWho=null; break;
+    case 'snd':  add(el('div','snd', esc(s.text))); lastWho=null; break;
+    case 'sys':  add(el('div','sys', icons(esc(s.text)))); lastWho=null; if(s.fn) s.fn(); blip(false); break;
+    case 'react': if(!live) return pickReact(s, s.opts.find(o=>s.auto==='none'?o.none:o.e===s.auto)); blocked=true; showReact(s); break;
+    case 'choice': if(!live) return pickChoice(s, s.opts[s.auto]); blocked=true; showChoice(s); break;
+    case 'start': live = true; break;
+    case 'ending': startEnding(); break;
+    case 'wait': blocked=true; s.fn(); break;
+    case 'end': return showEnd();
+  }
+}
+
+function next(){
+  if(blocked) return;
+  // Les étapes invisibles (début, calcul de la fin) passent tout de suite
+  while(queue.length){
+    const s = queue.shift();
+    run(s);
+    if(['msg','time','snd','sys','react','choice','wait','end'].includes(s.t) || blocked) break;
+  }
+  if(live){ toBottom(true); refreshBottom(); }
+}
+
+// ─── Le bas de l'écran ─────────────────────────────────────────
+let hintShown = 0;
+function refreshBottom(){
+  if(blocked) return;
+  bottom.innerHTML='';
+  const b = el('button','next', `<span class="arrow">↓</span>${hintShown++<3?'<span>glisse vers le bas pour la suite</span>':''}`);
+  b.onclick = next;
+  bottom.appendChild(b);
+}
+function sheet(label, quote){
+  bottom.innerHTML='';
+  bottom.appendChild(el('div','label',esc(label)));
+  if(quote) bottom.appendChild(el('div','quote',quote));
+  return bottom;
+}
+function done(){ blocked=false; refreshBottom(); setTimeout(()=>toBottom(true),30); }
+
+function showReact(s){
+  const src = script.find(x=>x.id===s.target) || {};
+  const quote = src.text ? fmt(src.text) : icons('🖼')+' meme';
+  const box = sheet(s.prompt, quote);
+  const row = el('div','emojis');
+  s.opts.filter(o=>o.e).forEach(o=>{ const b=el('button','emo',icons(o.e)); b.onclick=()=>pickReact(s,o); row.appendChild(b); });
+  box.appendChild(row);
+  const none = s.opts.find(o=>o.none);
+  const nb = el('button','opt quiet','ne pas réagir'); nb.onclick=()=>pickReact(s,none); box.appendChild(nb);
+  setTimeout(()=>toBottom(true),30);
+}
+function pickReact(s,o){
+  count(o);
+  if(o.e && refs[s.target]){ refs[s.target].appendChild(el('span','badge',icons(o.e))); refs[s.target].parentNode.classList.add('reacted'); }
+  queue.unshift(...(o.then||[]));
+  if(live) done();
+}
+
+function showChoice(s){
+  const box = sheet(s.prompt);
+  s.opts.forEach(o=>{
+    const b = el('button','opt'+(o.silent?' quiet':''), fmt(o.l));
+    b.onclick = ()=>pickChoice(s,o);
+    box.appendChild(b);
+  });
+  setTimeout(()=>toBottom(true),30);
+}
+function pickChoice(s,o){
+  if(o.meme) return memeMaker();
+  count(o);
+  if(!o.silent) renderMsg({t:'msg', who:'me', text:o.l});
+  queue.unshift(...(o.then||[]));
+  if(live) done();
+}
+
+// ─── Créer un meme : un texte en haut, un texte en bas ─────────
+// Un meme gentil (bienvenue, bonjour, sympa…) sans mot moqueur compte comme du soutien, tous les autres comme de la moquerie.
+const MOCK_WORDS = /sait pas|bug|beug|robot|wifi|wi-fi|mise [àa] jour|version|essai|gratuit|panne|nul|bizarre|chelou|mdr|ptdr|lol|jpp|batterie|reboot|erreur|lucas/i;
+const KIND_WORDS = /bienvenu|welcome|bonjour|salut|coucou|hello|gentil|cool|sympa|respect|merci|stop|arr[eê]te|laissez|amie/i;
+function memeMaker(){
+  const box = sheet('Écris ton meme');
+  const prev = memeEl({img:PHOTO});
+  prev.classList.add('preview');
+  const top = el('div','cap top'), bot = el('div','cap bot');
+  prev.append(top, bot);
+  const inTop = el('input','memein'); inTop.placeholder = 'Texte en haut'; inTop.maxLength = 50;
+  const inBot = el('input','memein'); inBot.placeholder = 'Texte en bas'; inBot.maxLength = 50;
+  const send = el('button','btn','Envoyer'); send.disabled = true;
+  const update = ()=>{
+    top.textContent = inTop.value; bot.textContent = inBot.value;
+    send.disabled = !(inTop.value.trim() || inBot.value.trim());
+  };
+  inTop.oninput = inBot.oninput = update;
+  const post = ()=>{
+    if(send.disabled) return;
+    const t = inTop.value.trim(), b = inBot.value.trim();
+    const txt = t+' '+b;
+    const kind = !MOCK_WORDS.test(txt) && KIND_WORDS.test(txt) ? 'welcome' : 'mock';
+    if(kind==='mock'){ count({M:2}); mockMeme = true; } else count({S:2});
+    renderMsg({t:'msg', who:'me', meme:{img:PHOTO, top:t, bot:b}});
+    queue.unshift(...MEME_REACTIONS[kind]);
+    done();
+  };
+  send.onclick = post;
+  [inTop, inBot].forEach(i=>i.addEventListener('keydown',e=>{ if(e.key==='Enter') post(); }));
+  box.append(prev, inTop, inBot, send);
+  setTimeout(()=>toBottom(true),30);
+}
+
+// ─── Les fins ──────────────────────────────────────────────────
+function whichEnding(){
+  const {M,P,S} = score;
+  if(mockMeme || (M>P && M>S)) return 'A';
+  if(S>M && S>P) return 'C';
+  return 'B';
+}
+function startEnding(){
+  ending = whichEnding();
+  const steps = [sys('YOM a ajouté Echo au groupe.', ()=>setMembers(['Echo']))];
+  if(ending==='A') steps.push({t:'wait', fn:echoHesitates});
+  if(ending==='B') steps.push(
+    m('echo','Bonjour la 3B. Merci de m\'avoir ajoutée. Je ne connais pas le mot "meme". Est-ce une façon de dire bienvenue ?'),
+    choice('Réponds à Echo',[{l:'…oui, bienvenue'},{l:'non. désolé.'},{l:'Ne rien écrire', silent:true}])
+  );
+  if(ending==='C') steps.push(m('echo','@{p} merci.'), m('mae','bienvenue Echo'), m('yom','bienvenue Echo 👋'));
+  steps.push({t:'end'});
+  queue.unshift(...steps);
+}
+function echoHesitates(){
+  // « Echo est en train d'écrire… » apparaît, disparaît, revient, puis plus rien
+  const t = el('div','row echo first typing');
+  const av = el('div','av','E'); t.appendChild(av);
+  const col = el('div','col'); col.appendChild(el('div','typing-label','Echo est en train d\'écrire…'));
+  col.appendChild(el('div','bubble','<i></i><i></i><i></i>')); t.appendChild(col);
+  bottom.innerHTML='';
+  const show = ()=>{ feed.appendChild(t); toBottom(true); };
+  const hide = ()=>t.remove();
+  const seq = [[0,show],[2400,hide],[3900,show],[5700,hide],[7200,()=>{
+    add(el('div','seen','Vu par Echo')); toBottom(true); blocked=false; refreshBottom();
+  }]];
+  seq.forEach(([ms,fn])=>setTimeout(fn,ms));
+}
+function showEnd(){
+  blocked = true;
+  const e = ENDINGS[ending];
+  const end = document.getElementById('end');
+  end.innerHTML = `
+    <div class="end-tag">FIN ${ending}</div>
+    <div class="end-title">${e.title}</div>
+    <p class="end-text">${e.text}</p>
+    <div class="scores">
+      <div><b>${score.M}</b>moquerie</div>
+      <div><b>${score.P}</b>passif</div>
+      <div><b>${score.S}</b>soutien</div>
+    </div>
+    <button class="btn" onclick="location.reload()">Rejouer</button>
+    <button class="btn ghost" onclick="document.getElementById('end').classList.add('hidden')">Relire la conversation</button>`;
+  end.classList.remove('hidden');
+  bottom.innerHTML='';
+}
+
+// ─── Les gestes : remonter = le passé, descendre encore = la suite ──
+let ty=null, tFired=false, tStartBottom=false;
+feed.addEventListener('touchstart',e=>{ty=e.touches[0].clientY; tFired=false; tStartBottom=atBottom()},{passive:true});
+feed.addEventListener('touchmove',e=>{
+  if(ty==null || tFired || !tStartBottom) return;
+  if(ty - e.touches[0].clientY > 50){ tFired=true; next(); }
+},{passive:true});
+let wheelUsed=false, wheelTimer;
+feed.addEventListener('wheel',e=>{
+  clearTimeout(wheelTimer); wheelTimer=setTimeout(()=>wheelUsed=false,250);
+  if(e.deltaY>6 && atBottom() && !wheelUsed){ wheelUsed=true; next(); }
+},{passive:true});
+document.addEventListener('keydown',e=>{
+  if(!live || e.target.tagName==='INPUT') return;
+  if(['ArrowDown',' ','Enter'].includes(e.key)){ e.preventDefault(); next(); }
+  if(e.key==='ArrowUp'){ e.preventDefault(); feed.scrollBy({top:-160, behavior:'smooth'}); }
+});
+
+// ─── Un petit son de notification ──────────────────────────────
+let ac=null;
+function blip(me){
+  if(!ac || !live) return;
+  const o=ac.createOscillator(), g=ac.createGain(), t=ac.currentTime;
+  o.type='sine'; o.frequency.value = me ? 620 : 880;
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.05,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+0.16);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t+0.2);
+}
+
+// ─── Le départ ─────────────────────────────────────────────────
+function toast(text, ms){
+  const t = el('div','toast', text); document.querySelector('.phone').appendChild(t);
+  setTimeout(()=>t.style.opacity=0, ms); setTimeout(()=>t.remove(), ms+700);
+}
+function begin(){
+  pseudo = (document.getElementById('pseudo').value || '').replace(/\s+/g,'') || 'toi';
+  try{ ac = new (window.AudioContext||window.webkitAudioContext)(); }catch(_){}
+  document.getElementById('start').classList.add('hidden');
+  setMembers();
+  setTitle('3B 🔥');
+  // On remplit tout le fil jusqu'à la photo, sans animation
+  queue = [...script];
+  while(queue.length && !live) run(queue.shift());
+  toBottom(false);
+  requestAnimationFrame(()=>toBottom(false));
+  refreshBottom();
+}
+document.getElementById('go').onclick = begin;
+document.getElementById('pseudo').addEventListener('keydown',e=>{ if(e.key==='Enter') begin(); });
+</script>
+</body>
+</html>
