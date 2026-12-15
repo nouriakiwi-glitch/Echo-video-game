@@ -198,7 +198,26 @@ header{background:rgba(30,46,72,.5);backdrop-filter:blur(14px);-webkit-backdrop-
 .scores div{background:rgba(222,225,244,.05);border:1px solid rgba(222,225,244,.12);color:rgba(222,225,244,.6)}
 .scores b{color:var(--lav)}
 .lang{color:rgba(222,225,244,.55);border-bottom-color:rgba(222,225,244,.25)}
-.hero{width:115%;max-width:none;margin:-40px 0 6px;filter:invert(1) hue-rotate(180deg) brightness(1.05);mix-blend-mode:screen;opacity:.75;-webkit-mask-image:radial-gradient(70% 70% at 50% 50%,#000 45%,transparent 75%);mask-image:radial-gradient(70% 70% at 50% 50%,#000 45%,transparent 75%)}
+
+/* Contraste renforcé dans le fil (texte presque blanc, bulles plus opaques, fond plus sombre derrière les messages) */
+.phone{background:linear-gradient(180deg,var(--indigo) 0%,#2a3961 14%,var(--navy) 38%,#172339 100%)}
+.bubble{background:#2e4662;color:#f3f4fb;box-shadow:inset 0 0 0 1px rgba(141,174,189,.5)}
+.echo .bubble{background:#5b5598;color:#fff;box-shadow:inset 0 0 0 1px #b9b2f0}
+.me .bubble{background:#e6e8f7;color:#14203a}
+.mention{color:#d4ceff;font-weight:700}
+.me .mention{color:#4C5B92}
+.who{color:#b3cdd9 !important;font-weight:700}
+.av{color:#b3cdd9;border-color:rgba(141,174,189,.75)}
+.time{color:rgba(222,225,244,.7)}
+.sys{color:rgba(240,241,250,.9);background:rgba(222,225,244,.08);border-color:rgba(222,225,244,.2)}
+.seen{color:rgba(222,225,244,.75)}
+.hsub{color:rgba(222,225,244,.72)}
+.label{color:rgba(222,225,244,.8)}
+.next{color:rgba(222,225,244,.75)}
+.quote{color:#eef0fa;background:rgba(141,174,189,.16)}
+.opt,.emo{background:rgba(137,128,191,.16);border-color:rgba(160,152,220,.85);color:#f3f4fb}
+.opt.quiet{color:rgba(222,225,244,.75);border-color:rgba(222,225,244,.35)}
+.deleted{color:rgba(222,225,244,.7)}
 </style>
 </head>
 <body>
@@ -215,7 +234,6 @@ header{background:rgba(30,46,72,.5);backdrop-filter:blur(14px);-webkit-backdrop-
   <div id="bottom"></div>
 
   <div class="screen" id="start">
-    <img class="hero" src="images/poignee-de-main.jpg" alt="">
     <h1>ECHO</h1>
     <p class="sub">You are a student in class 3B.</p>
     <input id="pseudo" placeholder="Choose your username" maxlength="16" autocomplete="off">
