@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#1E2E48">
 <title>Echo · démo</title>
 <style>
 @font-face{font-family:"Chakra Petch";src:url(fonts/chakra-400.woff2) format("woff2");font-weight:400;font-display:swap}
@@ -96,6 +96,7 @@ header{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-are
 .scores div{background:#f5f5f7;border-radius:12px;padding:8px 12px;font-size:12px;color:#666}
 .scores b{display:block;font-size:20px;color:#111}
 .hidden{display:none !important}
+.lang{position:absolute;bottom:calc(28px + env(safe-area-inset-bottom));font-size:13px;color:#8a8a90;text-decoration:none;border-bottom:1px solid #d9d9df}
 .preview{margin:0 auto 8px;width:220px}
 .memein{display:block;width:100%;border:1px solid #d9d9df;border-radius:4px;padding:10px 12px;font-size:16px;margin-top:6px;outline:none;background:#fff}
 .memein:focus{border-color:#111}
@@ -126,6 +127,78 @@ header{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-are
 .htitle{font-size:14px;letter-spacing:.04em}
 .time{font-size:11px;letter-spacing:.12em}
 .end-title{font-size:24px;letter-spacing:.03em}
+
+/* ═══ Direction artistique « Less Is More » (process/2026-12-08) ═══
+   Lilas = Echo et ce qu'on peut toucher · Indigo = le monde · Bleu nuit = ombres, panneaux
+   Gris-bleu = l'interface, le fil, les messages · Lavande pâle = le texte et les traits */
+:root{--lilac:#8980BF;--indigo:#4C5B92;--navy:#1E2E48;--grey:#8DAEBD;--lav:#DEE1F4;--lilac-l:#b9b2f0}
+body{color:var(--lav)}
+@media (min-width:600px){
+  body{background:#0f1726}
+  .phone{border-color:#0a101c;box-shadow:0 24px 80px rgba(0,0,0,.6),0 0 0 1px rgba(222,225,244,.08)}
+}
+.phone{background:linear-gradient(180deg,var(--indigo) 0%,#2c3c66 32%,var(--navy) 78%);color:var(--lav)}
+/* La lueur lilas d'Echo : elle grandit quand on la soutient, s'éteint quand on se moque */
+.phone::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 55% at 50% 0%,var(--lilac) 0%,transparent 65%);opacity:var(--glow,.22);transition:opacity 1.4s ease;pointer-events:none;z-index:0}
+#feed,#bottom{position:relative;z-index:1}
+
+/* Verre : en-tête et bas de l'écran */
+header{background:rgba(30,46,72,.5);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(222,225,244,.12);position:relative}
+#bottom{background:rgba(30,46,72,.55);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid rgba(222,225,244,.12)}
+.back{color:var(--lilac)}
+.gav{background:transparent;border:1px solid rgba(222,225,244,.45);color:var(--lav)}
+.hsub{color:rgba(222,225,244,.5)}
+
+/* Les élèves : l'interface gris-bleu */
+.av{background:transparent !important;border:1px solid rgba(141,174,189,.55);color:var(--grey)}
+.who{color:var(--grey) !important;letter-spacing:.02em}
+.bubble{background:rgba(141,174,189,.15);color:var(--lav);box-shadow:inset 0 0 0 1px rgba(141,174,189,.28)}
+.mention{color:var(--lilac-l)}
+/* Le joueur : lavande pâle */
+.me .bubble{background:var(--lav);color:var(--navy);box-shadow:none}
+.me .mention{color:var(--indigo)}
+/* Echo : la seule couleur vivante, qui brille */
+.echo .bubble{background:rgba(137,128,191,.38);color:#fff;box-shadow:inset 0 0 0 1px rgba(185,178,240,.7)}
+.echo .col{filter:drop-shadow(0 0 9px rgba(137,128,191,.75))}
+.echo .av{background:rgba(137,128,191,.35) !important;border-color:var(--lilac-l);color:#fff;box-shadow:0 0 14px rgba(137,128,191,.9);animation:holo 5s infinite}
+@keyframes holo{0%,90%,100%{opacity:1}92%{opacity:.4}94%{opacity:1}96%{opacity:.6}}
+
+/* Photos et memes : les traits du dessin brillent comme un hologramme */
+.media{background:var(--navy);border:1px solid rgba(222,225,244,.22)}
+.media img{filter:invert(1) hue-rotate(180deg) brightness(.95);mix-blend-mode:screen}
+.ph{background:rgba(141,174,189,.1);color:var(--lav)}
+.deleted{color:rgba(222,225,244,.5);background:transparent !important;border:1px dashed rgba(222,225,244,.3);box-shadow:none}
+.badge{background:var(--navy);border:1px solid var(--lilac);color:var(--lav);box-shadow:0 0 8px rgba(137,128,191,.5)}
+.time{color:rgba(222,225,244,.4)}
+.sys{background:rgba(222,225,244,.05);color:rgba(222,225,244,.7);border:1px solid rgba(222,225,244,.12)}
+.seen{color:rgba(222,225,244,.5)}
+.typing-label{color:var(--lilac-l)}
+.typing .bubble i{background:var(--lilac-l)}
+
+/* Ce qu'on peut toucher : lilas */
+.next{color:rgba(222,225,244,.55)}
+.next .arrow{background:var(--lilac);color:#fff;box-shadow:0 0 16px rgba(137,128,191,.8)}
+.label{color:rgba(222,225,244,.6);letter-spacing:.08em;text-transform:uppercase;font-size:11px}
+.quote{background:rgba(141,174,189,.1);color:rgba(222,225,244,.8);border-left-color:var(--grey)}
+.opt,.emo{background:rgba(137,128,191,.1);border:1px solid rgba(137,128,191,.6);color:var(--lav)}
+.opt:active,.emo:active{background:rgba(137,128,191,.32)}
+.opt.quiet{color:rgba(222,225,244,.5);border-color:rgba(222,225,244,.22);background:transparent}
+.memein,.screen input{background:rgba(222,225,244,.06);border:1px solid rgba(222,225,244,.25);color:var(--lav)}
+.memein:focus,.screen input:focus{border-color:var(--lilac)}
+::placeholder{color:rgba(222,225,244,.4)}
+.btn{background:var(--lilac);color:#fff;box-shadow:0 0 18px rgba(137,128,191,.55);letter-spacing:.1em;text-transform:uppercase;font-size:14px}
+.btn.ghost{background:transparent;color:var(--lav);border:1px solid rgba(222,225,244,.3);box-shadow:none}
+
+/* Écrans de départ et de fin */
+.screen{background:radial-gradient(90% 45% at 50% 38%,rgba(137,128,191,.38),transparent 70%),linear-gradient(180deg,var(--indigo),var(--navy) 72%);color:var(--lav)}
+.screen h1{color:#fff;text-shadow:0 0 18px rgba(137,128,191,.95),0 0 44px rgba(137,128,191,.6);animation:holo 6s infinite}
+.screen .sub{color:rgba(222,225,244,.65)}
+.end-tag{color:var(--lilac-l)}
+.end-text{color:rgba(222,225,244,.8)}
+.scores div{background:rgba(222,225,244,.05);border:1px solid rgba(222,225,244,.12);color:rgba(222,225,244,.6)}
+.scores b{color:var(--lav)}
+.lang{color:rgba(222,225,244,.55);border-bottom-color:rgba(222,225,244,.25)}
+.hero{width:115%;max-width:none;margin:-40px 0 6px;filter:invert(1) hue-rotate(180deg) brightness(1.05);mix-blend-mode:screen;opacity:.75;-webkit-mask-image:radial-gradient(70% 70% at 50% 50%,#000 45%,transparent 75%);mask-image:radial-gradient(70% 70% at 50% 50%,#000 45%,transparent 75%)}
 </style>
 </head>
 <body>
@@ -142,10 +215,12 @@ header{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-are
   <div id="bottom"></div>
 
   <div class="screen" id="start">
+    <img class="hero" src="images/poignee-de-main.jpg" alt="">
     <h1>ECHO</h1>
     <p class="sub">Tu es un·e élève de la 3B.</p>
     <input id="pseudo" placeholder="Choisis ton pseudo" maxlength="16" autocomplete="off">
     <button class="btn" id="go">Entrer dans le groupe</button>
+    <a class="lang" href="en.html">English</a>
   </div>
   <div class="screen hidden" id="end"></div>
 </div>
@@ -341,7 +416,12 @@ function el(tag, cls, html){const e=document.createElement(tag); if(cls) e.class
 function add(node){ if(live) node.classList.add('pop'); feed.appendChild(node); }
 function atBottom(){return feed.scrollHeight - feed.scrollTop - feed.clientHeight < 10}
 function toBottom(smooth){feed.scrollTo({top:feed.scrollHeight, behavior:smooth?'smooth':'auto'})}
-function count(o){ if(live) for(const k of ['M','P','S']) if(o[k]) score[k]+=o[k]; }
+function count(o){ if(live) for(const k of ['M','P','S']) if(o[k]) score[k]+=o[k]; mood(); }
+// Plus de lilas quand Echo est soutenue, presque plus quand elle est moquée
+function mood(v){
+  if(v==null) v = Math.max(.04, Math.min(.6, .22 + .09*(score.S - score.M)));
+  document.querySelector('.phone').style.setProperty('--glow', v);
+}
 
 function setTitle(t){document.getElementById('title').innerHTML=icons(esc(t))}
 function setMembers(extra){document.getElementById('members').textContent=[...members.map(k=>C[k].n), ...(extra||[]), 'toi'].join(', ')}
@@ -503,6 +583,7 @@ function whichEnding(){
 }
 function startEnding(){
   ending = whichEnding();
+  mood({A:.02, B:.12, C:.6}[ending]);
   const steps = [sys('YOM a ajouté Echo au groupe.', ()=>setMembers(['Echo']))];
   if(ending==='A') steps.push({t:'wait', fn:echoHesitates});
   if(ending==='B') steps.push(

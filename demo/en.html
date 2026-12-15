@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1E2E48">
+<title>Echo · demo</title>
+<style>
+@font-face{font-family:"Chakra Petch";src:url(fonts/chakra-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Chakra Petch";src:url(fonts/chakra-600.woff2) format("woff2");font-weight:600 800;font-display:swap}
+@font-face{font-family:"Orbitron";src:url(fonts/orbitron.woff2) format("woff2");font-weight:400 900;font-display:swap}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Chakra Petch",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#fff;color:#111;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+
+/* Le téléphone : plein écran sur mobile, cadre de téléphone sur ordinateur */
+.phone{position:relative;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:#fff}
+@media (min-width:600px){
+  body{background:#e9e9ee;display:grid;place-items:center}
+  .phone{width:390px;height:min(844px,calc(100dvh - 40px));border-radius:46px;border:10px solid #111;box-shadow:0 24px 70px rgba(0,0,0,.25)}
+}
+
+/* En-tête du groupe */
+header{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid #eee;background:#fff;z-index:2}
+.back{font-size:26px;color:#5b5bd6;line-height:1;margin-right:2px}
+.gav{width:36px;height:36px;border-radius:50%;background:#111;color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.hinfo{min-width:0}
+.htitle{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hsub{font-size:12px;color:#8a8a90;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Fil de discussion */
+#feed{flex:1;overflow-y:auto;padding:8px 12px 24px;overscroll-behavior:contain}
+.row{display:flex;gap:8px;align-items:flex-start;margin-top:3px}
+.row.first{margin-top:12px}
+.row.me{justify-content:flex-end}
+.av{width:28px;height:28px;border-radius:50%;flex:none;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;margin-top:18px}
+.row:not(.first) .av{visibility:hidden;margin-top:0}
+.col{display:flex;flex-direction:column;align-items:flex-start;gap:3px;max-width:78%;position:relative}
+.me .col{align-items:flex-end}
+.who{font-size:12px;font-weight:600;margin:0 0 1px 12px}
+.bubble{background:#f0f0f3;border-radius:18px;padding:8px 12px;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.me .bubble{background:#111;color:#fff}
+.echo .bubble{background:#e7e8ff}
+.echo .av{background:linear-gradient(135deg,#a9adff,#6c70e0);box-shadow:0 0 10px rgba(108,112,224,.6)}
+.mention{font-weight:600;color:#5b5bd6}
+.me .mention{color:#c8c9ff}
+.media{width:240px;border-radius:14px;overflow:hidden;border:1px solid #e6e6ea;background:#fff;position:relative}
+.media img{display:block;width:100%}
+.ph{aspect-ratio:4/3;display:grid;place-items:center;font-size:64px;background:#f3f1ec}
+.cap{position:absolute;left:8px;right:8px;text-align:center;font-family:Impact,"Arial Black","Helvetica Neue",sans-serif;font-weight:900;color:#fff;font-size:17px;line-height:1.1;text-transform:uppercase;-webkit-text-stroke:1px #000;text-shadow:0 0 3px #000,0 0 3px #000}
+.cap.top{top:8px}.cap.bot{bottom:8px}
+.deleted{font-style:italic;color:#999;background:#fff !important;border:1px dashed #ddd}
+.badge{position:absolute;bottom:-12px;right:-6px;background:#fff;border:1px solid #e6e6ea;border-radius:12px;font-size:13px;padding:1px 6px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.row.reacted{margin-bottom:12px}
+.time{text-align:center;font-size:12px;color:#9a9aa0;margin:22px 0 4px;font-weight:600}
+.snd{text-align:center;font-size:12.5px;color:#9a9aa0;font-style:italic;margin:10px 24px;line-height:1.35}
+.sys{text-align:center;font-size:12.5px;color:#666;margin:12px 16px;background:#f5f5f7;border-radius:12px;padding:7px 10px}
+.seen{text-align:right;font-size:11px;color:#9a9aa0;margin:6px 4px 0}
+.typing .bubble{display:flex;gap:4px;padding:12px 14px}
+.typing .bubble i{width:7px;height:7px;border-radius:50%;background:#8b8fe8;animation:dot 1s infinite}
+.typing .bubble i:nth-child(2){animation-delay:.15s}.typing .bubble i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+.typing-label{font-size:12px;color:#8b8fe8;margin-left:12px}
+.pop{animation:pop .28s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}}
+
+/* Bas de l'écran : flèche « suite » ou choix */
+#bottom{border-top:1px solid #eee;padding:10px 12px calc(12px + env(safe-area-inset-bottom));background:#fff;max-height:62%;overflow-y:auto}
+.next{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:0;background:none;color:#8a8a90;font-size:13px;padding:4px;cursor:pointer}
+.next .arrow{width:36px;height:36px;border-radius:50%;background:#111;color:#fff;display:grid;place-items:center;font-size:17px;animation:bob 1.8s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(3px)}}
+.label{font-size:12px;color:#8a8a90;margin-bottom:8px;text-align:center;font-weight:600;letter-spacing:.02em}
+.quote{font-size:13px;color:#555;background:#f5f5f7;border-radius:10px;padding:6px 10px;margin-bottom:10px;border-left:3px solid #c9c9d1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opt{display:block;width:100%;text-align:left;border:1px solid #e1e1e7;background:#fff;border-radius:16px;padding:11px 14px;font-size:15px;margin-top:7px;cursor:pointer;line-height:1.3}
+.opt:active,.emo:active,.thumb:active{background:#f0f0f3;transform:scale(.98)}
+.opt.quiet{color:#8a8a90;text-align:center;border-style:dashed}
+.emojis{display:flex;gap:10px;justify-content:center}
+.emo{font-size:26px;width:56px;height:56px;border-radius:50%;border:1px solid #e1e1e7;background:#fff;cursor:pointer}
+
+/* Petits messages flottants */
+.toast{position:absolute;top:84px;left:50%;transform:translateX(-50%);background:#111;color:#fff;font-size:13px;padding:9px 15px;border-radius:20px;transition:opacity .6s;z-index:5;white-space:nowrap;pointer-events:none}
+
+/* Écran de départ et écran de fin */
+.screen{position:absolute;inset:0;background:#fff;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center}
+.screen h1{font-size:54px;letter-spacing:.18em;font-weight:800;margin-left:.18em}
+.screen .sub{color:#8a8a90;font-size:14px;margin:6px 0 36px}
+.screen input{width:100%;max-width:280px;border:1px solid #d9d9df;border-radius:14px;padding:13px 14px;font-size:16px;text-align:center;outline:none}
+.screen input:focus{border-color:#111}
+.btn{margin-top:12px;width:100%;max-width:280px;border:0;background:#111;color:#fff;border-radius:14px;padding:13px;font-size:16px;font-weight:600;cursor:pointer}
+.btn.ghost{background:#fff;color:#111;border:1px solid #d9d9df}
+.end-tag{font-size:12px;font-weight:700;letter-spacing:.2em;color:#8b8fe8}
+.end-title{font-size:30px;font-weight:800;margin:8px 0 10px}
+.end-text{color:#555;font-size:15px;line-height:1.45;max-width:290px}
+.scores{display:flex;gap:8px;margin:26px 0 18px}
+.scores div{background:#f5f5f7;border-radius:12px;padding:8px 12px;font-size:12px;color:#666}
+.scores b{display:block;font-size:20px;color:#111}
+.hidden{display:none !important}
+.lang{position:absolute;bottom:calc(28px + env(safe-area-inset-bottom));font-size:13px;color:#8a8a90;text-decoration:none;border-bottom:1px solid #d9d9df}
+.preview{margin:0 auto 8px;width:220px}
+.memein{display:block;width:100%;border:1px solid #d9d9df;border-radius:4px;padding:10px 12px;font-size:16px;margin-top:6px;outline:none;background:#fff}
+.memein:focus{border-color:#111}
+#bottom .btn{max-width:none;margin-top:8px}
+.btn:disabled{opacity:.35;cursor:default}
+/* Icônes dessinées (à la place des emojis) */
+.ic{width:1.3em;height:1.3em;display:inline-block;vertical-align:-.3em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.ic .f{fill:currentColor;stroke:none}
+.emo .ic{width:30px;height:30px;vertical-align:middle}
+.badge .ic{width:16px;height:16px;vertical-align:-3px}
+.ph .ic{width:76px;height:76px;stroke-width:1.2}
+.thumb .ic{width:36px;height:36px;stroke-width:1.4}
+.cap .ic{stroke-width:2.6}
+.emo{color:#111}
+/* Bulles plus carrées, avec un coin coupé */
+.bubble{border-radius:3px;padding:8px 13px;clip-path:polygon(9px 0,100% 0,100% 100%,0 100%,0 9px)}
+.me .bubble{clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,0 100%)}
+.bubble.deleted{clip-path:none}
+.media{border-radius:3px}
+.opt{border-radius:4px}
+.emo{border-radius:6px}
+.sys{border-radius:3px}
+.quote{border-radius:3px}
+.btn,.screen input{border-radius:4px}
+.badge{border-radius:3px}
+.av,.gav{border-radius:6px}
+.screen h1,.end-title,.end-tag,.gav,.time,.htitle{font-family:"Orbitron","Chakra Petch",sans-serif}
+.htitle{font-size:14px;letter-spacing:.04em}
+.time{font-size:11px;letter-spacing:.12em}
+.end-title{font-size:24px;letter-spacing:.03em}
+
+/* ═══ Direction artistique « Less Is More » (process/2026-12-08) ═══
+   Lilas = Echo et ce qu'on peut toucher · Indigo = le monde · Bleu nuit = ombres, panneaux
+   Gris-bleu = l'interface, le fil, les messages · Lavande pâle = le texte et les traits */
+:root{--lilac:#8980BF;--indigo:#4C5B92;--navy:#1E2E48;--grey:#8DAEBD;--lav:#DEE1F4;--lilac-l:#b9b2f0}
+body{color:var(--lav)}
+@media (min-width:600px){
+  body{background:#0f1726}
+  .phone{border-color:#0a101c;box-shadow:0 24px 80px rgba(0,0,0,.6),0 0 0 1px rgba(222,225,244,.08)}
+}
+.phone{background:linear-gradient(180deg,var(--indigo) 0%,#2c3c66 32%,var(--navy) 78%);color:var(--lav)}
+/* La lueur lilas d'Echo : elle grandit quand on la soutient, s'éteint quand on se moque */
+.phone::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 55% at 50% 0%,var(--lilac) 0%,transparent 65%);opacity:var(--glow,.22);transition:opacity 1.4s ease;pointer-events:none;z-index:0}
+#feed,#bottom{position:relative;z-index:1}
+
+/* Verre : en-tête et bas de l'écran */
+header{background:rgba(30,46,72,.5);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(222,225,244,.12);position:relative}
+#bottom{background:rgba(30,46,72,.55);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid rgba(222,225,244,.12)}
+.back{color:var(--lilac)}
+.gav{background:transparent;border:1px solid rgba(222,225,244,.45);color:var(--lav)}
+.hsub{color:rgba(222,225,244,.5)}
+
+/* Les élèves : l'interface gris-bleu */
+.av{background:transparent !important;border:1px solid rgba(141,174,189,.55);color:var(--grey)}
+.who{color:var(--grey) !important;letter-spacing:.02em}
+.bubble{background:rgba(141,174,189,.15);color:var(--lav);box-shadow:inset 0 0 0 1px rgba(141,174,189,.28)}
+.mention{color:var(--lilac-l)}
+/* Le joueur : lavande pâle */
+.me .bubble{background:var(--lav);color:var(--navy);box-shadow:none}
+.me .mention{color:var(--indigo)}
+/* Echo : la seule couleur vivante, qui brille */
+.echo .bubble{background:rgba(137,128,191,.38);color:#fff;box-shadow:inset 0 0 0 1px rgba(185,178,240,.7)}
+.echo .col{filter:drop-shadow(0 0 9px rgba(137,128,191,.75))}
+.echo .av{background:rgba(137,128,191,.35) !important;border-color:var(--lilac-l);color:#fff;box-shadow:0 0 14px rgba(137,128,191,.9);animation:holo 5s infinite}
+@keyframes holo{0%,90%,100%{opacity:1}92%{opacity:.4}94%{opacity:1}96%{opacity:.6}}
+
+/* Photos et memes : les traits du dessin brillent comme un hologramme */
+.media{background:var(--navy);border:1px solid rgba(222,225,244,.22)}
+.media img{filter:invert(1) hue-rotate(180deg) brightness(.95);mix-blend-mode:screen}
+.ph{background:rgba(141,174,189,.1);color:var(--lav)}
+.deleted{color:rgba(222,225,244,.5);background:transparent !important;border:1px dashed rgba(222,225,244,.3);box-shadow:none}
+.badge{background:var(--navy);border:1px solid var(--lilac);color:var(--lav);box-shadow:0 0 8px rgba(137,128,191,.5)}
+.time{color:rgba(222,225,244,.4)}
+.sys{background:rgba(222,225,244,.05);color:rgba(222,225,244,.7);border:1px solid rgba(222,225,244,.12)}
+.seen{color:rgba(222,225,244,.5)}
+.typing-label{color:var(--lilac-l)}
+.typing .bubble i{background:var(--lilac-l)}
+
+/* Ce qu'on peut toucher : lilas */
+.next{color:rgba(222,225,244,.55)}
+.next .arrow{background:var(--lilac);color:#fff;box-shadow:0 0 16px rgba(137,128,191,.8)}
+.label{color:rgba(222,225,244,.6);letter-spacing:.08em;text-transform:uppercase;font-size:11px}
+.quote{background:rgba(141,174,189,.1);color:rgba(222,225,244,.8);border-left-color:var(--grey)}
+.opt,.emo{background:rgba(137,128,191,.1);border:1px solid rgba(137,128,191,.6);color:var(--lav)}
+.opt:active,.emo:active{background:rgba(137,128,191,.32)}
+.opt.quiet{color:rgba(222,225,244,.5);border-color:rgba(222,225,244,.22);background:transparent}
+.memein,.screen input{background:rgba(222,225,244,.06);border:1px solid rgba(222,225,244,.25);color:var(--lav)}
+.memein:focus,.screen input:focus{border-color:var(--lilac)}
+::placeholder{color:rgba(222,225,244,.4)}
+.btn{background:var(--lilac);color:#fff;box-shadow:0 0 18px rgba(137,128,191,.55);letter-spacing:.1em;text-transform:uppercase;font-size:14px}
+.btn.ghost{background:transparent;color:var(--lav);border:1px solid rgba(222,225,244,.3);box-shadow:none}
+
+/* Écrans de départ et de fin */
+.screen{background:radial-gradient(90% 45% at 50% 38%,rgba(137,128,191,.38),transparent 70%),linear-gradient(180deg,var(--indigo),var(--navy) 72%);color:var(--lav)}
+.screen h1{color:#fff;text-shadow:0 0 18px rgba(137,128,191,.95),0 0 44px rgba(137,128,191,.6);animation:holo 6s infinite}
+.screen .sub{color:rgba(222,225,244,.65)}
+.end-tag{color:var(--lilac-l)}
+.end-text{color:rgba(222,225,244,.8)}
+.scores div{background:rgba(222,225,244,.05);border:1px solid rgba(222,225,244,.12);color:rgba(222,225,244,.6)}
+.scores b{color:var(--lav)}
+.lang{color:rgba(222,225,244,.55);border-bottom-color:rgba(222,225,244,.25)}
+.hero{width:115%;max-width:none;margin:-40px 0 6px;filter:invert(1) hue-rotate(180deg) brightness(1.05);mix-blend-mode:screen;opacity:.75;-webkit-mask-image:radial-gradient(70% 70% at 50% 50%,#000 45%,transparent 75%);mask-image:radial-gradient(70% 70% at 50% 50%,#000 45%,transparent 75%)}
+</style>
+</head>
+<body>
+<div class="phone">
+  <header>
+    <span class="back">‹</span>
+    <div class="gav">3B</div>
+    <div class="hinfo">
+      <div class="htitle" id="title">3B 🔥</div>
+      <div class="hsub" id="members"></div>
+    </div>
+  </header>
+  <div id="feed"></div>
+  <div id="bottom"></div>
+
+  <div class="screen" id="start">
+    <img class="hero" src="images/poignee-de-main.jpg" alt="">
+    <h1>ECHO</h1>
+    <p class="sub">You are a student in class 3B.</p>
+    <input id="pseudo" placeholder="Choose your username" maxlength="16" autocomplete="off">
+    <button class="btn" id="go">Join the group</button>
+    <a class="lang" href="index.html">Français</a>
+  </div>
+  <div class="screen hidden" id="end"></div>
+</div>
+
+<script>
+// ─── Les personnages ───────────────────────────────────────────
+const C = {
+  alex:{n:'AlexLS46',c:'#e4572e'}, jo:{n:'JoTGV45',c:'#f0a202'}, kylie:{n:'KylieLS58',c:'#e84a8a'},
+  gigi:{n:'Gigi395',c:'#9b5de5'}, luk:{n:'LUK',c:'#00a6a6'}, mae:{n:'Maé_06',c:'#2a9d5c'},
+  clarisse:{n:'Clarisse',c:'#4f7cac'}, yom:{n:'YOM',c:'#6b6b73'}, echo:{n:'Echo',c:'#6c70e0'}
+};
+const members = ['alex','jo','kylie','gigi','luk','mae','clarisse','yom'];
+const PHOTO = 'images/poignee-de-main.jpg';
+const PH = {sleep:'😴', lost:'🪦', classe:'🧑‍🤝‍🧑', cantine:'🍽️'};
+// ─── Les icônes dessinées (remplacent les emojis) ──────────────
+const FACE = '<circle cx="12" cy="12" r="9"/>';
+const ICONS = {
+  '😂': FACE+'<path d="M7.3 10.2q1.6-2 3.2 0M13.5 10.2q1.6-2 3.2 0"/><path d="M7.8 13.5h8.4q0 4.5-4.2 4.5t-4.2-4.5z"/><path d="M4.2 9.5q-1.2 2 .2 3.4M19.8 9.5q1.2 2-.2 3.4"/>',
+  '😐': FACE+'<circle class="f" cx="9" cy="10" r="1.2"/><circle class="f" cx="15" cy="10" r="1.2"/><path d="M8.5 15.5h7"/>',
+  '😳': FACE+'<circle class="f" cx="10.2" cy="10" r="1.2"/><circle class="f" cx="15.6" cy="10" r="1.2"/><path d="M9 16q1-1 2 0t2 0 2 0"/><path d="M5.6 6.2q1.4 1.9 1.4 2.9a1.4 1.4 0 0 1-2.8 0q0-1 1.4-2.9z"/>',
+  '😬': FACE+'<circle class="f" cx="9" cy="9.5" r="1.2"/><circle class="f" cx="15" cy="9.5" r="1.2"/><rect x="7.3" y="13.2" width="9.4" height="4" rx=".8"/><path d="M7.3 15.2h9.4M10.4 13.2v4M13.6 13.2v4"/>',
+  '🤔': '<circle cx="11" cy="12.5" r="8.5"/><circle class="f" cx="8" cy="11" r="1.2"/><circle class="f" cx="13.6" cy="11" r="1.2"/><path d="M12 7.8l3-1M8 15.8h5"/><path d="M18.6 2.6q0-1.8 2-1.8t2 1.8-2 2.2v1.4"/><circle class="f" cx="20.6" cy="8.4" r=".9"/>',
+  '💀': '<path d="M4.8 11.5a7.2 7.2 0 0 1 14.4 0v3l-2 1.2V19H6.8v-3.3l-2-1.2z"/><circle class="f" cx="9" cy="11.8" r="1.7"/><circle class="f" cx="15" cy="11.8" r="1.7"/><path d="M10 19v-2.3M12 19v-2.3M14 19v-2.3"/>',
+  '😎': FACE+'<path d="M5.5 9.5h13"/><path class="f" d="M6.3 9.5h4.9v1.6a2.3 2.3 0 0 1-2.3 2.3h-.3a2.3 2.3 0 0 1-2.3-2.3zM12.8 9.5h4.9v1.6a2.3 2.3 0 0 1-2.3 2.3h-.3a2.3 2.3 0 0 1-2.3-2.3z"/><path d="M8.8 15.6q3.2 2.4 6.4 0"/>',
+  '😭': FACE+'<path d="M7.3 9.8h3.2M13.5 9.8h3.2"/><path d="M7.4 11.3q-.6 2.6.2 5.2M16.6 11.3q.6 2.6-.2 5.2"/><path d="M10 16.2q2-1.8 4 0"/>',
+  '😴': FACE+'<path d="M7.3 10.2q1.6 1.6 3.2 0M13.5 10.2q1.6 1.6 3.2 0"/><circle cx="12" cy="15.5" r="1.3"/><path d="M17 2.5h3l-3 3h3"/>',
+  '👀': '<ellipse cx="8" cy="12" rx="3.6" ry="5.2"/><ellipse cx="16" cy="12" rx="3.6" ry="5.2"/><circle class="f" cx="9.6" cy="13.2" r="1.6"/><circle class="f" cx="17.6" cy="13.2" r="1.6"/>',
+  '👉': '<rect x="2.5" y="8.5" width="8" height="8.5" rx="2"/><path d="M10.5 10h9.5a1.6 1.6 0 0 1 0 3.2h-9.5"/>',
+  '👈': '<rect x="13.5" y="8.5" width="8" height="8.5" rx="2"/><path d="M13.5 10H4a1.6 1.6 0 0 0 0 3.2h9.5"/>',
+  '👋': '<path d="M7 12.5V6.6a1.3 1.3 0 0 1 2.6 0V11M9.6 10.6V4.8a1.3 1.3 0 0 1 2.6 0v5.8M12.2 10.6V5.8a1.3 1.3 0 0 1 2.6 0V12M14.8 12V8.4a1.3 1.3 0 0 1 2.6 0V14c0 3.6-2.6 6.5-6 6.5-2.6 0-4-1.4-5.4-3.4L4 14.3a1.3 1.3 0 0 1 2-1.6l1 1.2"/><path d="M18.6 3.6q1.8 1 2.3 3M17.7 1.8q3 1.2 4.4 4.4"/>',
+  '🔥': '<path d="M12 21c-3.8 0-6.4-2.7-6.4-6 0-3 2-4.6 3-7 1 1.4 1.5 2.5 1.5 4 1-1.5 2.4-3.6 2-7.6 3 2 6.3 5.6 6.3 10.6 0 3.3-2.6 6-6.4 6z"/>',
+  '🤖': '<rect x="4.5" y="8" width="15" height="11" rx="2"/><path d="M12 8V5"/><circle cx="12" cy="4" r="1"/><circle class="f" cx="9.3" cy="12.5" r="1.3"/><circle class="f" cx="14.7" cy="12.5" r="1.3"/><path d="M9.5 16h5M4.5 12.5h-2M19.5 12.5h2"/>',
+  '🖼': '<rect x="3.2" y="5" width="17.6" height="14" rx="1"/><path d="M3.2 16.5l5-5 4 4 3-3 5.6 5.6"/><circle cx="16" cy="9" r="1.5"/>',
+  '🚫': '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>',
+  '🪦': '<path d="M7 20V9.5a5 5 0 0 1 10 0V20zM3.5 20h17M12 9v5.5M9.8 11.2h4.4"/>',
+  '🧑‍🤝‍🧑': '<circle cx="8" cy="7" r="2.6"/><circle cx="16" cy="7" r="2.6"/><path d="M3.5 19.5v-3a4.5 4.5 0 0 1 9 0v3M11.5 19.5v-3a4.5 4.5 0 0 1 9 0v3"/>',
+  '🍽': '<circle cx="12" cy="12" r="6.8"/><circle cx="12" cy="12" r="3.8"/><path d="M2.5 5v5.5M1.5 5v3.5q0 2 1 2t1-2V5M2.5 10.5V19M21.5 19V5q-2 2-2 7h2"/>'
+};
+const ico = e => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[e]}</svg>`;
+const EMOJI_RE = new RegExp(Object.keys(ICONS).sort((a,b)=>b.length-a.length).join('|'),'gu');
+// Remplace les emojis d'un texte déjà échappé par les icônes dessinées
+const icons = html => html.replace(/️/g,'').replace(EMOJI_RE, ico);
+
+
+// ─── Petites fonctions pour écrire le script ────────────────────
+const m = (who, text, x={}) => ({t:'msg', who, text, ...x});
+const time = text => ({t:'time', text});
+const snd = text => ({t:'snd', text});
+const sys = (text, fn) => ({t:'sys', text, fn});
+const react = (target, prompt, opts, auto) => ({t:'react', target, prompt, opts, auto});
+const choice = (prompt, opts, auto) => ({t:'choice', prompt, opts, auto});
+
+// ─── Le script ──────────────────────────────────────────────────
+const script = [
+  // Acte 1 : la nouvelle dans la classe
+  time('8:20'),
+  m('alex','bro Kovasko has been talking for 1469 hours'),
+  m('jo','so bored',{meme:{ph:'sleep'}}),
+  m('kylie','we lost Kov',{meme:{ph:'lost',top:'we lost him'}}),
+  m('clarisse','didn’t we have robotics today?'),
+  m('gigi','nah apparently it’s tech dayyy'),
+  m('alex','Kovasko thinks he can do whatever he wants'),
+  m('jo','6/7'),
+  m('gigi','WAIT he said “academic and emotional support”'),
+  m('gigi','for the new girl'),
+  m('yom','the new girl?'),
+  m('gigi','she’s barely moved in like 10 min maybe she’s scared'),
+  m('kylie','nooope thank youuu'),
+  m('clarisse','uh i don’t really wanna go talk to her'),
+  m('jo','so weird'),
+  m('alex','HEY @Yom bet the new girl becomes class rep, your job’s going extinct 💀',{id:'a1'}),
+  m('yom','lmaooo chill'),
+  react('a1','React to AlexLS46’s message',[
+    {e:'😂', M:1, then:[m('alex','ok you’re funny')]},
+    {e:'😐'}, {e:'👉👈'}, {none:true, P:1}
+  ],'none'),
+  m('yom','what’s she like?'),
+  m('gigi','weird. like too perfect ngl'),
+
+  // Acte 2 : une poignée de main maladroite
+  time('9:05'),
+  m('gigi','WAIT'),
+  m('gigi','she just shook Luk’s hand'),
+
+  {t:'start'}, // ← la démo commence ici : tout ce qui est au-dessus est déjà dans le fil
+
+  m('gigi','like for 12 seconds'),
+  m('luk','she said “Hello Lucas”'),
+  m('luk','NOBODY CALLS ME LUCAS! and how does she even KNOW my name???'),
+  m('kylie','omg that’s sooo funny'),
+  m('jo','ooh la la'),
+  m('clarisse','she’s weird',{id:'c2'}),
+  m('kylie','she just stood there frozen LMAOOO'),
+  m('jo','so chill 😎'),
+  m('alex','where is she even from, did nobody teach her how to say hi?'),
+  m('gigi','lol that was so awkwaaard did you seeee'),
+  m('clarisse','like did they put her here to spy on us or what'),
+  m('luk','and her hand was weird.'),
+  m('kylie','honestly who cares, she won’t stay long. it’s a trial period right?'),
+  m('yom','uhh idk what to think'),
+  m('gigi','she hasn’t said anything since. just staring at her desk like she glitched'),
+  react('c2','React to Clarisse’s message',[
+    {e:'💀', M:1}, {e:'😳'}, {e:'😐'}, {none:true, P:1}
+  ],'none'),
+  choice('Reply to LUK',[
+    {l:'she was just being polite, she’s new', S:1, then:[
+      m('mae','fr. what would you have done on your first day'),
+      m('luk','yeah ok. it was just weird')]},
+    {l:'were you scared or what @LUK 😂', M:1, then:[
+      m('luk','i swear you should’ve seen her face'), m('alex','should’ve taken a pic'), m('luk','👀')]},
+    {l:'what does she know about us?? is she a cop or what', M:1, then:[
+      m('jo','FBI OPEN UP'), m('gigi','apparently she knows everything about us'), m('clarisse','that’s actually creepy')]}
+  ],0),
+
+  // Acte 3 : la photo
+  time('10:40'),
+  m('luk','',{img:PHOTO, id:'photo'}),
+
+  m('kylie','OMG you’re crazy you took a pic'),
+  m('jo','wait Kov didn’t even see, legend'),
+  m('alex','hahahahahaha'),
+  m('jo','this is so funny'),
+  m('gigi','wait zoom in on her hand'),
+  m('gigi','she did something weird there right?'),
+  m('alex','well there’s our robotics class lmaooo'),
+  m('mae','not ok, delete it @LUK'),
+  m('mae','i bet Echo is smarter than you'),
+  m('alex','chill guys, it’s fine.. she’s not gonna call the cops'),
+  m('clarisse','you’re laughing but it’s stuff like her that takes people’s jobs. my parents are broke because of that'),
+  sys('Clarisse renamed the group: 3B 🔥 + job stealer 🤖', () => setTitle('3B 🔥 + job stealer 🤖')),
+  m('gigi','she’s sitting alone at the back now'),
+  choice('React to the photo',[
+    {l:'delete the photo @LUK', S:2, then:[
+      m('mae','THANK YOU'), m('yom','yeah delete it fr'),
+      sys('LUK deleted a message.', deletePhoto),
+      m('luk','ok chill'), m('alex','too late i saved it 💀')]},
+    {l:'😂😂😂 the hand', M:1, then:[m('kylie','I CAN’T'), m('alex','someone needs to make a meme of this')]},
+    {l:'Don’t write anything', P:1, silent:true, then:[m('gigi','@{p} you there? you’re not saying anything'), m('alex','they’re scared of Kov lol')]}
+  ]),
+
+  // Acte 4 : le meme
+  time('12:15 · lunch break'),
+  m('kylie','',{id:'kmeme', meme:{img:PHOTO, top:'When you download a support friend', bot:'Free trial version'}}),
+  m('alex','LMAOOOO'),
+  m('jo','this is crazy 💀💀'),
+  m('gigi','she’s eating alone in the cafeteria'),
+  m('gigi','well she’s not eating lol she’s just sitting in front of an empty tray'),
+  react('kmeme','React to KylieLS58’s meme',[
+    {e:'😂', M:1}, {e:'💀', M:1}, {e:'😳'}, {e:'😐'},
+    {none:true, P:1, then:[m('alex','@{p} did you see it or not?')]}
+  ]),
+  m('alex','@{p} your turn, make a better one'),
+  m('jo','yeah go'),
+  choice('Your turn',[
+    {l:'Make a meme 🖼️', meme:true},
+    {l:'uh not sure that’s a good idea', S:1, then:[
+      m('alex','you’re no fun'), m('mae','leave them alone'), m('yom','ngl they’re right')]}
+  ]),
+  m('jo','don’t worry, they’re gonna reset her memory, she won’t even remember, i swear'),
+  m('kylie','so we can say whatever we want 😭'),
+  m('luk','uh real question can you turn off a hologram?'),
+  m('yom','wait'),
+  m('yom','Kov just asked me to add Echo to the class group'),
+  m('alex','NO'),
+  m('kylie','delete everything quick'),
+  m('jo','too late there’s like 87 messages 💀'),
+  m('yom','he’s looking at me rn, i can’t say no'),
+  {t:'ending'}
+];
+
+const MEME_REACTIONS = {
+  mock:   [m('alex','LMAOOOO 💀💀'), m('kylie','I CAN’T 😂😂😂')],
+  welcome:[m('mae','👋')]
+};
+
+// Les trois fins
+const ENDINGS = {
+  A:{title:'The silence', text:'You took part in the mockery. Echo read everything, including the photo and the meme.'},
+  B:{title:'The unanswered question', text:'You watched and did nothing. Echo asked a question, and no one really answered.'},
+  C:{title:'The bond with Echo', text:'You stood up for Echo. A single message can change the mood of a whole group.'}
+};
+
+// ─── Le moteur ──────────────────────────────────────────────────
+const feed = document.getElementById('feed');
+const bottom = document.getElementById('bottom');
+let queue = [], blocked = false, live = false, pseudo = 'you', ending = null;
+let score = {M:0, P:0, S:0}, mockMeme = false, lastWho = null;
+const refs = {};
+
+function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function fmt(s){return icons(esc(s.replaceAll('{p}', pseudo))).replace(/@[^\s,?!.…]+/g, x=>`<span class="mention">${x}</span>`)}
+function el(tag, cls, html){const e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e}
+function add(node){ if(live) node.classList.add('pop'); feed.appendChild(node); }
+function atBottom(){return feed.scrollHeight - feed.scrollTop - feed.clientHeight < 10}
+function toBottom(smooth){feed.scrollTo({top:feed.scrollHeight, behavior:smooth?'smooth':'auto'})}
+function count(o){ if(live) for(const k of ['M','P','S']) if(o[k]) score[k]+=o[k]; mood(); }
+// Plus de lilas quand Echo est soutenue, presque plus quand elle est moquée
+function mood(v){
+  if(v==null) v = Math.max(.04, Math.min(.6, .22 + .09*(score.S - score.M)));
+  document.querySelector('.phone').style.setProperty('--glow', v);
+}
+
+function setTitle(t){document.getElementById('title').innerHTML=icons(esc(t))}
+function setMembers(extra){document.getElementById('members').textContent=[...members.map(k=>C[k].n), ...(extra||[]), 'you'].join(', ')}
+
+function memeEl(mm){
+  const d = el('div','media');
+  if(mm.img){ const i=el('img'); i.src=mm.img; i.alt=''; i.onload=()=>{ if(live) toBottom(true) }; d.appendChild(i); }
+  else d.appendChild(el('div','ph', icons(PH[mm.ph])));
+  if(mm.top) d.appendChild(el('div','cap top', icons(esc(mm.top))));
+  if(mm.bot) d.appendChild(el('div','cap bot', icons(esc(mm.bot))));
+  return d;
+}
+
+function renderMsg(s){
+  const me = s.who==='me';
+  const row = el('div','row'+(me?' me':'')+(s.who==='echo'?' echo':''));
+  if(s.who!==lastWho) row.classList.add('first');
+  if(!me){
+    const av = el('div','av', C[s.who].n[0].toUpperCase());
+    av.style.background = C[s.who].c;
+    row.appendChild(av);
+  }
+  const col = el('div','col');
+  if(!me && s.who!==lastWho){ const w=el('div','who',esc(C[s.who].n)); w.style.color=C[s.who].c; col.appendChild(w); }
+  if(s.img){ const d=el('div','media'); const i=el('img'); i.src=s.img; i.alt='Photo'; i.onload=()=>{ if(live) toBottom(true) }; d.appendChild(i); col.appendChild(d); }
+  if(s.meme) col.appendChild(memeEl(s.meme));
+  if(s.text) col.appendChild(el('div','bubble', fmt(s.text)));
+  row.appendChild(col);
+  if(s.id) refs[s.id] = col;
+  lastWho = s.who;
+  add(row);
+  blip(me);
+}
+
+function deletePhoto(){
+  const col = refs.photo; if(!col) return;
+  col.querySelectorAll('.media').forEach(n=>n.remove());
+  col.appendChild(el('div','bubble deleted',icons('🚫')+' Message deleted'));
+}
+
+function run(s){
+  switch(s.t){
+    case 'msg': renderMsg(s); break;
+    case 'time': add(el('div','time', esc(s.text))); lastWho=null; break;
+    case 'snd':  add(el('div','snd', esc(s.text))); lastWho=null; break;
+    case 'sys':  add(el('div','sys', icons(esc(s.text)))); lastWho=null; if(s.fn) s.fn(); blip(false); break;
+    case 'react': if(!live) return pickReact(s, s.opts.find(o=>s.auto==='none'?o.none:o.e===s.auto)); blocked=true; showReact(s); break;
+    case 'choice': if(!live) return pickChoice(s, s.opts[s.auto]); blocked=true; showChoice(s); break;
+    case 'start': live = true; break;
+    case 'ending': startEnding(); break;
+    case 'wait': blocked=true; s.fn(); break;
+    case 'end': return showEnd();
+  }
+}
+
+function next(){
+  if(blocked) return;
+  // Les étapes invisibles (début, calcul de la fin) passent tout de suite
+  while(queue.length){
+    const s = queue.shift();
+    run(s);
+    if(['msg','time','snd','sys','react','choice','wait','end'].includes(s.t) || blocked) break;
+  }
+  if(live){ toBottom(true); refreshBottom(); }
+}
+
+// ─── Le bas de l'écran ─────────────────────────────────────────
+let hintShown = 0;
+function refreshBottom(){
+  if(blocked) return;
+  bottom.innerHTML='';
+  const b = el('button','next', `<span class="arrow">↓</span>${hintShown++<3?'<span>swipe down to continue</span>':''}`);
+  b.onclick = next;
+  bottom.appendChild(b);
+}
+function sheet(label, quote){
+  bottom.innerHTML='';
+  bottom.appendChild(el('div','label',esc(label)));
+  if(quote) bottom.appendChild(el('div','quote',quote));
+  return bottom;
+}
+function done(){ blocked=false; refreshBottom(); setTimeout(()=>toBottom(true),30); }
+
+function showReact(s){
+  const src = script.find(x=>x.id===s.target) || {};
+  const quote = src.text ? fmt(src.text) : icons('🖼')+' meme';
+  const box = sheet(s.prompt, quote);
+  const row = el('div','emojis');
+  s.opts.filter(o=>o.e).forEach(o=>{ const b=el('button','emo',icons(o.e)); b.onclick=()=>pickReact(s,o); row.appendChild(b); });
+  box.appendChild(row);
+  const none = s.opts.find(o=>o.none);
+  const nb = el('button','opt quiet','don’t react'); nb.onclick=()=>pickReact(s,none); box.appendChild(nb);
+  setTimeout(()=>toBottom(true),30);
+}
+function pickReact(s,o){
+  count(o);
+  if(o.e && refs[s.target]){ refs[s.target].appendChild(el('span','badge',icons(o.e))); refs[s.target].parentNode.classList.add('reacted'); }
+  queue.unshift(...(o.then||[]));
+  if(live) done();
+}
+
+function showChoice(s){
+  const box = sheet(s.prompt);
+  s.opts.forEach(o=>{
+    const b = el('button','opt'+(o.silent?' quiet':''), fmt(o.l));
+    b.onclick = ()=>pickChoice(s,o);
+    box.appendChild(b);
+  });
+  setTimeout(()=>toBottom(true),30);
+}
+function pickChoice(s,o){
+  if(o.meme) return memeMaker();
+  count(o);
+  if(!o.silent) renderMsg({t:'msg', who:'me', text:o.l});
+  queue.unshift(...(o.then||[]));
+  if(live) done();
+}
+
+// ─── Créer un meme : un texte en haut, un texte en bas ─────────
+// Un meme gentil (bienvenue, bonjour, sympa…) sans mot moqueur compte comme du soutien, tous les autres comme de la moquerie.
+const MOCK_WORDS = /can.?t|bug|glitch|robot|wifi|wi-fi|update|version|trial|free|battery|reboot|error|lucas|weird|cringe|lol|lmao|loading|offline|npc|fail|dumb|creepy|broken/i;
+const KIND_WORDS = /welcome|hello|\bhi\b|\bhey\b|nice|cool|kind|respect|thank|stop|leave her|friend|bienvenue/i;
+function memeMaker(){
+  const box = sheet('Write your meme');
+  const prev = memeEl({img:PHOTO});
+  prev.classList.add('preview');
+  const top = el('div','cap top'), bot = el('div','cap bot');
+  prev.append(top, bot);
+  const inTop = el('input','memein'); inTop.placeholder = 'Top text'; inTop.maxLength = 50;
+  const inBot = el('input','memein'); inBot.placeholder = 'Bottom text'; inBot.maxLength = 50;
+  const send = el('button','btn','Send'); send.disabled = true;
+  const update = ()=>{
+    top.textContent = inTop.value; bot.textContent = inBot.value;
+    send.disabled = !(inTop.value.trim() || inBot.value.trim());
+  };
+  inTop.oninput = inBot.oninput = update;
+  const post = ()=>{
+    if(send.disabled) return;
+    const t = inTop.value.trim(), b = inBot.value.trim();
+    const txt = t+' '+b;
+    const kind = !MOCK_WORDS.test(txt) && KIND_WORDS.test(txt) ? 'welcome' : 'mock';
+    if(kind==='mock'){ count({M:2}); mockMeme = true; } else count({S:2});
+    renderMsg({t:'msg', who:'me', meme:{img:PHOTO, top:t, bot:b}});
+    queue.unshift(...MEME_REACTIONS[kind]);
+    done();
+  };
+  send.onclick = post;
+  [inTop, inBot].forEach(i=>i.addEventListener('keydown',e=>{ if(e.key==='Enter') post(); }));
+  box.append(prev, inTop, inBot, send);
+  setTimeout(()=>toBottom(true),30);
+}
+
+// ─── Les fins ──────────────────────────────────────────────────
+function whichEnding(){
+  const {M,P,S} = score;
+  if(mockMeme || (M>P && M>S)) return 'A';
+  if(S>M && S>P) return 'C';
+  return 'B';
+}
+function startEnding(){
+  ending = whichEnding();
+  mood({A:.02, B:.12, C:.6}[ending]);
+  const steps = [sys('YOM added Echo to the group.', ()=>setMembers(['Echo']))];
+  if(ending==='A') steps.push({t:'wait', fn:echoHesitates});
+  if(ending==='B') steps.push(
+    m('echo','Hello 3B. Thank you for adding me. I do not know the word "meme". Is it a way of saying welcome?'),
+    choice('Reply to Echo',[{l:'…yes, welcome'},{l:'no. sorry.'},{l:'Don’t write anything', silent:true}])
+  );
+  if(ending==='C') steps.push(m('echo','@{p} thank you.'), m('mae','welcome Echo'), m('yom','welcome Echo 👋'));
+  steps.push({t:'end'});
+  queue.unshift(...steps);
+}
+function echoHesitates(){
+  // « Echo est en train d'écrire… » apparaît, disparaît, revient, puis plus rien
+  const t = el('div','row echo first typing');
+  const av = el('div','av','E'); t.appendChild(av);
+  const col = el('div','col'); col.appendChild(el('div','typing-label','Echo is typing…'));
+  col.appendChild(el('div','bubble','<i></i><i></i><i></i>')); t.appendChild(col);
+  bottom.innerHTML='';
+  const show = ()=>{ feed.appendChild(t); toBottom(true); };
+  const hide = ()=>t.remove();
+  const seq = [[0,show],[2400,hide],[3900,show],[5700,hide],[7200,()=>{
+    add(el('div','seen','Seen by Echo')); toBottom(true); blocked=false; refreshBottom();
+  }]];
+  seq.forEach(([ms,fn])=>setTimeout(fn,ms));
+}
+function showEnd(){
+  blocked = true;
+  const e = ENDINGS[ending];
+  const end = document.getElementById('end');
+  end.innerHTML = `
+    <div class="end-tag">ENDING ${ending}</div>
+    <div class="end-title">${e.title}</div>
+    <p class="end-text">${e.text}</p>
+    <div class="scores">
+      <div><b>${score.M}</b>mockery</div>
+      <div><b>${score.P}</b>passive</div>
+      <div><b>${score.S}</b>support</div>
+    </div>
+    <button class="btn" onclick="location.reload()">Play again</button>
+    <button class="btn ghost" onclick="document.getElementById('end').classList.add('hidden')">Reread the conversation</button>`;
+  end.classList.remove('hidden');
+  bottom.innerHTML='';
+}
+
+// ─── Les gestes : remonter = le passé, descendre encore = la suite ──
+let ty=null, tFired=false, tStartBottom=false;
+feed.addEventListener('touchstart',e=>{ty=e.touches[0].clientY; tFired=false; tStartBottom=atBottom()},{passive:true});
+feed.addEventListener('touchmove',e=>{
+  if(ty==null || tFired || !tStartBottom) return;
+  if(ty - e.touches[0].clientY > 50){ tFired=true; next(); }
+},{passive:true});
+let wheelUsed=false, wheelTimer;
+feed.addEventListener('wheel',e=>{
+  clearTimeout(wheelTimer); wheelTimer=setTimeout(()=>wheelUsed=false,250);
+  if(e.deltaY>6 && atBottom() && !wheelUsed){ wheelUsed=true; next(); }
+},{passive:true});
+document.addEventListener('keydown',e=>{
+  if(!live || e.target.tagName==='INPUT') return;
+  if(['ArrowDown',' ','Enter'].includes(e.key)){ e.preventDefault(); next(); }
+  if(e.key==='ArrowUp'){ e.preventDefault(); feed.scrollBy({top:-160, behavior:'smooth'}); }
+});
+
+// ─── Un petit son de notification ──────────────────────────────
+let ac=null;
+function blip(me){
+  if(!ac || !live) return;
+  const o=ac.createOscillator(), g=ac.createGain(), t=ac.currentTime;
+  o.type='sine'; o.frequency.value = me ? 620 : 880;
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.05,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+0.16);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t+0.2);
+}
+
+// ─── Le départ ─────────────────────────────────────────────────
+function toast(text, ms){
+  const t = el('div','toast', text); document.querySelector('.phone').appendChild(t);
+  setTimeout(()=>t.style.opacity=0, ms); setTimeout(()=>t.remove(), ms+700);
+}
+function begin(){
+  pseudo = (document.getElementById('pseudo').value || '').replace(/\s+/g,'') || 'you';
+  try{ ac = new (window.AudioContext||window.webkitAudioContext)(); }catch(_){}
+  document.getElementById('start').classList.add('hidden');
+  setMembers();
+  setTitle('3B 🔥');
+  // On remplit tout le fil jusqu'à la photo, sans animation
+  queue = [...script];
+  while(queue.length && !live) run(queue.shift());
+  toBottom(false);
+  requestAnimationFrame(()=>toBottom(false));
+  refreshBottom();
+}
+document.getElementById('go').onclick = begin;
+document.getElementById('pseudo').addEventListener('keydown',e=>{ if(e.key==='Enter') begin(); });
+</script>
+</body>
+</html>
